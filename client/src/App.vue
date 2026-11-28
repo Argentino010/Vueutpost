@@ -8,6 +8,7 @@ import { RouterLink, RouterView } from 'vue-router'
       <RouterLink to="/" class="logo">Utpost</RouterLink>
       <nav>
         <RouterLink to="/guider">Guider</RouterLink>
+        <RouterLink to="/turer">Turer</RouterLink>
       </nav>
     </header>
 
