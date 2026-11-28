@@ -41,14 +41,24 @@ Stegen körs i ordning, och det billigaste kommer först. Är lint röd avbryts 
 
 ## Uppmätta tider
 
-| Steg | Lokalt (Mac, utan cache) | I GitHub Actions |
+Tiderna i GitHub Actions kommer från de tre första körningarna på `main` (efter PR #24, #25 och #26). GitHub visar tider per steg i hela sekunder.
+
+| Steg | Lokalt (Mac, utan cache) | GitHub Actions |
 |---|---|---|
-| `npm ci` | 2,0 s | *fylls i efter första körningen* |
-| `npm run lint` | 0,7 s | |
-| `npm run format:check` | 0,6 s | |
-| `npm test` | 1,6 s | |
-| `npm run build` | 0,9 s | |
-| **Hela jobbet** | ca 6 s | |
+| Starta jobbet och hämta koden | – | 1–2 s |
+| Installera Node (med npm-cache) | – | 1–3 s |
+| `npm ci` | 2,0 s | 4–5 s |
+| `npm run lint` | 0,7 s | 1 s |
+| `npm run format:check` | 0,6 s | 0–1 s |
+| `npm test` | 1,6 s | 1–2 s |
+| `npm run build` | 0,9 s | 1–2 s |
+| **Hela jobbet** | ca 6 s | **13–19 s** |
+
+`npm ci` tar längst. Om pipelinen blev för långsam skulle jag först dela upp jobbet i två jobb som körs parallellt (lint och format i det ena, test och bygge i det andra), eftersom inget av stegen behöver vänta på de andra. Jag skulle inte ta bort något av stegen, för vart och ett fångar något som de andra missar.
+
+## Bevis: en PR som blockerades
+
+[PR #26](https://github.com/Argentino010/Vueutpost/pull/26) (turvyn) fick röd check eftersom `ToursView.vue` inte var formaterad. Steget Formatering misslyckades, Tester och Bygge hoppades över, och PR:en stod som BLOCKED. Efter committen "Formatera ToursView med Prettier" blev den grön och kunde mergas.
 
 ## Ruleset på `main`
 
