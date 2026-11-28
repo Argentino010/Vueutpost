@@ -6,6 +6,9 @@ import { RouterLink, RouterView } from 'vue-router'
   <div class="app">
     <header class="topbar">
       <RouterLink to="/" class="logo">Utpost</RouterLink>
+      <nav>
+        <RouterLink to="/guider">Guider</RouterLink>
+      </nav>
     </header>
 
     <main>
