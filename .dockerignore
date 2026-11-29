@@ -1,0 +1,9 @@
+# Sådant som inte ska med in i bygget. Beroenden installeras med npm ci inne i imagen.
+**/node_modules
+**/dist
+.git
+.github
+**/.env
+**/*.local.md
+**/coverage
+uploads
