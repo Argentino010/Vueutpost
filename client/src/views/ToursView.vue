@@ -1,23 +1,24 @@
-<script setup>
+<script setup lang="ts">
 import { ref, onMounted } from 'vue'
-import { get } from '../api.js'
+import type { TourListItem } from '@utpost/shared'
+import { get } from '../api'
 
-const tours = ref([])
+const tours = ref<TourListItem[]>([])
 const loading = ref(true)
-const error = ref(null)
+const error = ref<string | null>(null)
 
 onMounted(async () => {
   try {
-    tours.value = await get('/tours')
+    tours.value = await get<TourListItem[]>('/tours')
   } catch (err) {
-    error.value = err.message
+    error.value = err instanceof Error ? err.message : String(err)
   } finally {
     loading.value = false
   }
 })
 
 // Samma avrundning som React-appen: meter till km med en decimal.
-const km = (meters) => Math.round(meters / 100) / 10
+const km = (meters: number) => Math.round(meters / 100) / 10
 </script>
 
 <template>

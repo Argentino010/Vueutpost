@@ -1,9 +1,8 @@
-<script setup>
+<script setup lang="ts">
 import { computed } from 'vue'
+import type { Guide } from '@utpost/shared'
 
-const props = defineProps({
-  guide: { type: Object, required: true },
-})
+const props = defineProps<{ guide: Guide }>()
 
 // React-appen klistrade in de första 180 tecknen av guidens HTML med
 // dangerouslySetInnerHTML (skuld #6). Här visas samma början, men som ren text.
