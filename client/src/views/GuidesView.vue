@@ -3,6 +3,7 @@ import { ref, onMounted } from 'vue'
 import type { Guide } from '@utpost/shared'
 import { get } from '../api'
 import GuideCard from '../components/GuideCard.vue'
+import { filterGuides } from '../lib/guides'
 
 const allGuides = ref<Guide[]>([])
 const guides = ref<Guide[]>([])
@@ -21,10 +22,7 @@ onMounted(async () => {
 // Sökningen gick förut till /api/guides/search, som har en SQL-injektion (skuld #1).
 // Nu filtreras listan i webbläsaren i stället, på samma fält: namn och landskap.
 const search = () => {
-  const q = query.value.trim().toLowerCase()
-  guides.value = allGuides.value.filter(
-    (g) => g.title.toLowerCase().includes(q) || g.region.toLowerCase().includes(q),
-  )
+  guides.value = filterGuides(allGuides.value, query.value)
 }
 </script>
 
