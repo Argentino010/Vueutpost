@@ -40,7 +40,7 @@ onMounted(async () => {
             <RouterLink :to="`/turer/${t.id}`">{{ t.title }}</RouterLink>
           </td>
           <td>{{ t.user?.display_name }}</td>
-          <td>{{ t.guide ? t.guide.title : '-' }}</td>
+          <td>{{ t.guide.title }}</td>
           <td>{{ km(t.distance_m) }} km</td>
           <td>{{ t.photos.length }}</td>
         </tr>
