@@ -30,7 +30,7 @@ Det här är det jag har ärvt i Utpost, version 1.4.2. Listan är sorterad efte
 | 18 | CORS är öppet för alla | `api/src/index.js` rad 11 | `cors()` utan inställningar låter vilken sajt som helst anropa API:et från en besökares webbläsare. | Medel |
 | 19 | Tre olika knappar | `web/src/components/Button.jsx` (inline-stil), `PrimaryButton.jsx` (klasskomponent som inte används), `Login.jsx` rad 29 (`button-blue`) | Samma sak är gjord på tre sätt. Ska knapparna se annorlunda ut måste det ändras på flera ställen, och död kod blir kvar. | Låg |
 | 20 | Versionen är hårdkodad på tre ställen | `api/src/index.js` rad 14, `web/src/App.jsx` rad 36, `package.json` rad 4 | Versionen måste ändras för hand på tre ställen och gör det lätt att visa fel version. Den säger inte heller vilken commit som körs. | Låg |
-| 21 | Höjdmetrarna blir fel när en mätpunkt saknar höjd | `web/src/pages/TourDetail.jsx` rad 16–20, flyttad till `client/src/lib/format.ts` | `elevation_m` får vara `null` i schemat, men beräkningen räknar `null` som 0 meter. En mätpunkt utan höjd mitt i en tur på 800 m ger då 800 falska höjdmeter. Hittades när typerna i `shared/` skrevs. | Medel |
+| 21 | ~~Höjdmetrarna blir fel när en mätpunkt saknar höjd~~ (fixad i M2) | `web/src/pages/TourDetail.jsx` rad 16–20, flyttad till `client/src/lib/format.ts` | `elevation_m` får vara `null` i schemat, men beräkningen räknar `null` som 0 meter. En mätpunkt utan höjd mitt i en tur på 800 m ger då 800 falska höjdmeter. Hittades när typerna i `shared/` skrevs. | Medel |
 
 ## Vilken skuld gör mest skada?
 
