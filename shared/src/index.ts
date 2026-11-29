@@ -72,7 +72,9 @@ export interface Tour {
 
 /** GET /api/tours: de 50 senaste turerna med användare, guide, bilder och mätpunkter. */
 export interface TourListItem extends Tour {
-  user: User
+  // Kan saknas: tours.user_id har ingen främmande nyckel (skuld #15). Finns inte
+  // användaren blir user undefined i API:et, och JSON skickar då inte fältet alls.
+  user?: User
   guide: Guide | null
   photos: Photo[]
   logs: TourLog[]
