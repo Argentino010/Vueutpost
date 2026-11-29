@@ -37,6 +37,9 @@ jobs:
       - name: Formatering
         run: npm run format:check
 
+      - name: Typkontroll
+        run: npm run typecheck
+
       - name: Tester
         run: npm test
 
