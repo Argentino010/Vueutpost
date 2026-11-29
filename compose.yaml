@@ -1,0 +1,70 @@
+# Hela Utpost: docker compose up --build
+# Bara databaserna (och npm run dev utanför Docker): docker compose up -d postgres mongo
+#
+# Lösenorden är samma utvecklingslösenord som redan står i api/src/config.js (skuld #8).
+# De flyttas ut ur repot i M6.
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: utpost
+      POSTGRES_PASSWORD: utpost
+      POSTGRES_DB: utpost
+    # 5433 på värden så att den inte krockar med en lokalt installerad Postgres.
+    ports:
+      - "5433:5432"
+    volumes:
+      - utpost_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U utpost -d utpost"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  mongo:
+    image: mongo:8
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: utpost
+      MONGO_INITDB_ROOT_PASSWORD: utpost
+    ports:
+      - "27017:27017"
+    volumes:
+      - utpost_mongodata:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+  api:
+    build:
+      # Kontexten är roten, eftersom API:et behöver shared/ och package-lock.json.
+      context: .
+      dockerfile: api/Dockerfile
+    environment:
+      # Inne i compose-nätverket heter databaserna som tjänsterna och lyssnar på sina
+      # vanliga portar. localhost skulle peka på API-containern själv.
+      DATABASE_URL: postgres://utpost:utpost@postgres:5432/utpost
+      MONGO_URL: mongodb://utpost:utpost@mongo:27017/utpost?authSource=admin
+    ports:
+      # Webbläsaren anropar API:et direkt, så porten måste nås från värden.
+      - "4000:4000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mongo:
+        condition: service_healthy
+
+  client:
+    build:
+      context: .
+      dockerfile: client/Dockerfile
+    ports:
+      - "3001:3001"
+    depends_on:
+      - api
+
+volumes:
+  utpost_pgdata:
+  utpost_mongodata:
