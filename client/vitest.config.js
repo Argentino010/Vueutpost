@@ -6,6 +6,9 @@ export default mergeConfig(
   defineConfig({
     test: {
       environment: 'jsdom',
+      // globals behövs för att Testing Library ska städa bort komponenten efter varje test.
+      globals: true,
+      setupFiles: ['./src/test-setup.ts'],
     },
   }),
 )
