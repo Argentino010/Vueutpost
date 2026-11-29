@@ -2,6 +2,7 @@
 import { ref, onMounted } from 'vue'
 import type { TourListItem } from '@utpost/shared'
 import { get } from '../api'
+import { km } from '../lib/format'
 
 const tours = ref<TourListItem[]>([])
 const loading = ref(true)
@@ -16,9 +17,6 @@ onMounted(async () => {
     loading.value = false
   }
 })
-
-// Samma avrundning som React-appen: meter till km med en decimal.
-const km = (meters: number) => Math.round(meters / 100) / 10
 </script>
 
 <template>
