@@ -1,19 +1,20 @@
-<script setup>
+<script setup lang="ts">
 import { ref, onMounted } from 'vue'
-import { get } from '../api.js'
+import type { Guide } from '@utpost/shared'
+import { get } from '../api'
 import GuideCard from '../components/GuideCard.vue'
 
-const allGuides = ref([])
-const guides = ref([])
+const allGuides = ref<Guide[]>([])
+const guides = ref<Guide[]>([])
 const query = ref('')
-const error = ref(null)
+const error = ref<string | null>(null)
 
 onMounted(async () => {
   try {
-    allGuides.value = await get('/guides')
+    allGuides.value = await get<Guide[]>('/guides')
     guides.value = allGuides.value
   } catch (err) {
-    error.value = err.message
+    error.value = err instanceof Error ? err.message : String(err)
   }
 })
 

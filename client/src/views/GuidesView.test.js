@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
 import GuidesView from './GuidesView.vue'
 
-vi.mock('../api.js', () => ({
+vi.mock('../api', () => ({
   get: vi.fn().mockResolvedValue([
     { id: 1, slug: 'a', title: 'Björnleden', region: 'Jämtland', body_html: '<p>Fin</p>' },
     { id: 2, slug: 'b', title: 'Hällstigen', region: 'Skåne', body_html: '<p>Lätt</p>' },
