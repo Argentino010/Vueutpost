@@ -4,24 +4,45 @@ Plattform för friluftsdestinationer. Redaktionella guider, användarnas egna tu
 
 ## Kom igång
 
-Kräver **Node 22.18 eller senare**. API:et är delvis skrivet i TypeScript, och Node kör `.ts`-filerna direkt genom att ta bort typerna. Äldre Node-versioner kan inte starta API:et. Kolla med `node -v`.
+Det finns två sätt att köra Utpost. Båda använder samma `compose.yaml`.
+
+### 1. Allt i Docker
+
+Kräver bara Docker. Node finns inuti imagen (`node:22-alpine`), så vilken Node-version du har lokalt spelar ingen roll.
+
+```bash
+docker compose up --build                # postgres, mongo, api och client
+docker compose exec api npm run seed     # i ett annat terminalfönster, första gången
+```
+
+Öppna http://localhost:3001/guider. API:et svarar på http://localhost:4000/api/health med status för båda databaserna.
+
+Kör alltid med `--build` efter en ändring i koden eller i en Dockerfile, annars startar den gamla imagen.
+
+### 2. Databaserna i Docker, koden lokalt
+
+Snabbast när man utvecklar, eftersom ändringar laddas om direkt. Kräver **Node 22.18 eller senare** (`node -v`), eftersom Node kör API:ets `.ts`-filer direkt.
 
 ```bash
 npm install
-docker compose -f docker-compose.dev.yml up -d
+docker compose up -d postgres mongo
 npm run seed
 npm run dev          # API:et på :4000 och React-appen på :3000
 npm run dev:client   # Vue-klienten på :3001 (i ett eget terminalfönster)
 ```
 
-Det finns inget `npm start` i roten. README sa förut att man skulle köra det, men skriptet har aldrig funnits. Använd `npm run dev` och `npm run dev:client`.
+Utan miljövariabler pratar API:et med databaserna på `localhost:5433` (Postgres) och `localhost:27017` (MongoDB). Inne i compose sätts `DATABASE_URL` och `MONGO_URL` till tjänstnamnen i stället, se kommentarerna i `compose.yaml`.
+
+`npm run mongo:smoke -- <tur-id>` skriver en tur som ett dokument i MongoDB och visar hur stort det blir.
 
 ## Struktur
 
 - `shared/` – paketet `@utpost/shared` med typerna för API-kontraktet (Guide, Tour, TourLog, User, ApiError). Både `api/` och `client/` importerar dem
-- `api/` – Express + Postgres (Drizzle). `routes/guides.ts` är i TypeScript, resten är JavaScript än så länge
+- `api/` – Express + Postgres (Drizzle) och MongoDB (`src/db/mongo.js`). `routes/guides.ts` är i TypeScript, resten är JavaScript än så länge
 - `web/` – den gamla React-appen. Vyerna flyttas över till `client/` en i taget
 - `client/` – den nya klienten i Vue 3 + Vue Router (port 3001). Allt är i TypeScript. Guider (`/guider`), Turer (`/turer`), en tur (`/turer/:id`) och inloggningen (`/logga-in`) är flyttade
+- `compose.yaml`, `api/Dockerfile` och `client/Dockerfile` – hela systemet i Docker
+- `docs/decisions/` – beslutsdokument, till exempel [databasvalet](docs/decisions/databas.md)
 
 ## Kommandon
 
