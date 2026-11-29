@@ -4,6 +4,8 @@ Plattform för friluftsdestinationer. Redaktionella guider, användarnas egna tu
 
 ## Kom igång
 
+Kräver **Node 22.18 eller senare**. API:et är delvis skrivet i TypeScript, och Node kör `.ts`-filerna direkt genom att ta bort typerna. Äldre Node-versioner kan inte starta API:et. Kolla med `node -v`.
+
 ```bash
 npm install
 docker compose -f docker-compose.dev.yml up -d
@@ -16,18 +18,20 @@ Det finns inget `npm start` i roten. README sa förut att man skulle köra det, 
 
 ## Struktur
 
-- `api/` – Express + Postgres (Drizzle)
+- `shared/` – paketet `@utpost/shared` med typerna för API-kontraktet (Guide, Tour, TourLog, User, ApiError). Både `api/` och `client/` importerar dem
+- `api/` – Express + Postgres (Drizzle). `routes/guides.ts` är i TypeScript, resten är JavaScript än så länge
 - `web/` – den gamla React-appen. Vyerna flyttas över till `client/` en i taget
-- `client/` – den nya klienten i Vue 3 + Vue Router (port 3001). Guider (`/guider`) och Turer (`/turer`) är flyttade
+- `client/` – den nya klienten i Vue 3 + Vue Router (port 3001). Allt är i TypeScript. Guider (`/guider`), Turer (`/turer`), en tur (`/turer/:id`) och inloggningen (`/logga-in`) är flyttade
 
 ## Kommandon
 
-Kör från roten. Alla fyra körs också i CI på varje PR, se [docs/pipeline.md](docs/pipeline.md).
+Kör från roten. Alla fem körs också i CI på varje PR, se [docs/pipeline.md](docs/pipeline.md).
 
 ```bash
 npm run lint           # ESLint på client/
 npm run format:check   # Prettier, kontrollerar bara och ändrar inget
-npm test               # Vitest, kör en gång och avslutar
+npm run typecheck      # vue-tsc i client/ och tsc --noEmit i api/
+npm test               # Vitest, kör en gång och avslutar. Se docs/testing.md
 npm run build          # bygger client/ med Vite
 ```
 
