@@ -1,0 +1,19 @@
+{
+  // Node 22.18+ kör .ts-filer direkt genom att ta bort typerna, utan byggsteg.
+  // tsc används bara för att kontrollera typerna, därför noEmit.
+  "compilerOptions": {
+    "target": "es2022",
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    "strict": true,
+    "noEmit": true,
+    "allowJs": true,
+    "checkJs": false,
+    "allowImportingTsExtensions": true,
+    "erasableSyntaxOnly": true,
+    "verbatimModuleSyntax": true,
+    "skipLibCheck": true,
+    "types": ["node"]
+  },
+  "include": ["src/**/*"]
+}
