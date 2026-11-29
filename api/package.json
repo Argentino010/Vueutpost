@@ -7,7 +7,8 @@
     "dev": "node --watch src/index.js",
     "start": "node src/index.js",
     "seed": "node src/db/seed.js",
-    "typecheck": "tsc --noEmit -p tsconfig.json"
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "mongo:smoke": "node src/db/mongo-smoke.js"
   },
   "dependencies": {
     "@utpost/shared": "*",
@@ -15,6 +16,7 @@
     "drizzle-orm": "^0.36.4",
     "express": "^4.21.2",
     "jsonwebtoken": "^9.0.2",
+    "mongodb": "^6.22.0",
     "pg": "^8.13.1"
   },
   "devDependencies": {
