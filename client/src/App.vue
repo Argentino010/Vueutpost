@@ -1,16 +1,11 @@
 <script setup lang="ts">
-import { RouterLink, RouterView } from 'vue-router'
+import { RouterView } from 'vue-router'
+import AppHeader from './components/AppHeader.vue'
 </script>
 
 <template>
   <div class="app">
-    <header class="topbar">
-      <RouterLink to="/" class="logo">Utpost</RouterLink>
-      <nav>
-        <RouterLink to="/guider">Guider</RouterLink>
-        <RouterLink to="/turer">Turer</RouterLink>
-      </nav>
-    </header>
+    <AppHeader />
 
     <main>
       <RouterView />
