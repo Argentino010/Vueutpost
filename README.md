@@ -15,9 +15,24 @@ docker compose up --build                # postgres, mongo, api och client
 docker compose exec api npm run seed     # i ett annat terminalfönster, första gången
 ```
 
-Öppna http://localhost:3001/guider. API:et svarar på http://localhost:4000/api/health med status för båda databaserna.
+Allt nås på http://localhost:3001:
+
+- sidorna, till exempel http://localhost:3001/guider
+- http://localhost:3001/api/health med status för båda databaserna
+- http://localhost:3001/graphql, där GraphiQL öppnas i webbläsaren
+
+Klienten serveras av nginx, som skickar `/api/` och `/graphql` vidare till tjänsten `api` inne i compose-nätverket. API:ets port är därför inte publicerad. Behöver du nå API:et direkt när du felsöker kan du lägga till `ports: ["4000:4000"]` under `api` lokalt, men committa det inte.
 
 Kör alltid med `--build` efter en ändring i koden eller i en Dockerfile, annars startar den gamla imagen.
+
+### Client-imagens storlek
+
+| | DISK USAGE i `docker image ls` |
+|---|---|
+| Före M4: Node, alla `node_modules` och Vites preview-server | 582 MB |
+| Efter M4: multi-stage build, bara nginx och `dist/` | 76,1 MB |
+
+Imagerna byggs och publiceras av pipelinen i GHCR, aldrig från en egen dator. Se [docs/pipeline.md](docs/pipeline.md#imagerna-i-ghcr).
 
 ### 2. Databaserna i Docker, koden lokalt
 
@@ -31,6 +46,8 @@ npm run dev          # API:et på :4000 och React-appen på :3000
 npm run dev:client   # Vue-klienten på :3001 (i ett eget terminalfönster)
 ```
 
+Klienten anropar relativa adresser (`/api` och `/graphql`). Med `npm run dev:client` skickar Vite dem vidare till API:et på 4000 (`server.proxy` i `client/vite.config.js`). GraphiQL finns då på http://localhost:4000/graphql.
+
 Utan miljövariabler pratar API:et med databaserna på `localhost:5433` (Postgres) och `localhost:27017` (MongoDB). Inne i compose sätts `DATABASE_URL` och `MONGO_URL` till tjänstnamnen i stället, se kommentarerna i `compose.yaml`.
 
 `npm run mongo:smoke -- <tur-id>` skriver en tur som ett dokument i MongoDB och visar hur stort det blir.
@@ -38,11 +55,11 @@ Utan miljövariabler pratar API:et med databaserna på `localhost:5433` (Postgre
 ## Struktur
 
 - `shared/` – paketet `@utpost/shared` med typerna för API-kontraktet (Guide, Tour, TourLog, User, ApiError). Både `api/` och `client/` importerar dem
-- `api/` – Express + Postgres (Drizzle) och MongoDB (`src/db/mongo.js`). `routes/guides.ts` är i TypeScript, resten är JavaScript än så länge
+- `api/` – Express + Postgres (Drizzle) och MongoDB (`src/db/mongo.js`). REST under `/api` och GraphQL på `/graphql` (`src/graphql/`). `routes/guides.ts` är i TypeScript, resten är JavaScript än så länge
 - `web/` – den gamla React-appen. Vyerna flyttas över till `client/` en i taget
-- `client/` – den nya klienten i Vue 3 + Vue Router (port 3001). Allt är i TypeScript. Guider (`/guider`), Turer (`/turer`), en tur (`/turer/:id`) och inloggningen (`/logga-in`) är flyttade
-- `compose.yaml`, `api/Dockerfile` och `client/Dockerfile` – hela systemet i Docker
-- `docs/decisions/` – beslutsdokument, till exempel [databasvalet](docs/decisions/databas.md)
+- `client/` – den nya klienten i Vue 3 + Vue Router (port 3001). Allt är i TypeScript. Startsidan (`/`, via GraphQL), Guider (`/guider`), Turer (`/turer`), en tur (`/turer/:id`) och inloggningen (`/logga-in`) är flyttade
+- `compose.yaml`, `api/Dockerfile`, `client/Dockerfile` och `client/nginx.conf` – hela systemet i Docker
+- `docs/decisions/` – beslutsdokument, till exempel [databasvalet](docs/decisions/databas.md) och [API-stilen](docs/decisions/api-stil.md)
 
 ## Kommandon
 
