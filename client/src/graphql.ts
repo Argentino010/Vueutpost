@@ -3,7 +3,8 @@
 // Det är alltid POST till samma adress, med frågan och variablerna i bodyn.
 // Anroparen säger vilken form svaret har, till exempel gql<HomeData>(HOME_QUERY). Typen skrivs
 // för hand och ingenting kontrollerar att den stämmer med frågan.
-const GRAPHQL_URL: string = import.meta.env.VITE_GRAPHQL_URL ?? 'http://localhost:4000/graphql'
+// Relativ adress, som i api.ts. nginx eller Vites proxy skickar vidare till API:et.
+const GRAPHQL_URL: string = import.meta.env.VITE_GRAPHQL_URL ?? '/graphql'
 
 interface GraphQLResponse<T> {
   data?: T | null
