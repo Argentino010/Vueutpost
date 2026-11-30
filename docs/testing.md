@@ -40,6 +40,8 @@ Vad i kodbasen som testas, och var.
 | `client/src/views/TourDetailView.vue` | Turen hämtas med id:t från adressen och höjdmetrarna visas | Komponent | `views/TourDetailView.test.ts` |
 | `client/src/views/LoginView.vue` | Felet från API:et visas. Lyckad inloggning skickar till `/turer` | Komponent | `views/LoginView.test.ts` |
 | `client/src/components/AppHeader.vue` | "Logga in" när man är utloggad, namnet och "Logga ut" när man är inloggad | Komponent | `components/AppHeader.test.ts` |
+| `client/src/graphql.ts` `gql` | Frågan och variablerna skickas som POST. `errors` blir ett fel fast statuskoden är 200 | Enhet | `graphql.test.ts` |
+| `client/src/views/HomeView.vue` | Hela startsidan från ett enda GraphQL-anrop. Felet från `errors` visas | Komponent | `views/HomeView.test.ts` |
 | `client/src/api.ts` | Testas inte direkt, mockas i alla andra tester | – | – |
 | `api/src/routes/*` | Bara typkontroll av `guides.ts`. Inga körande tester | Typer | – |
 
@@ -49,7 +51,7 @@ Vad i kodbasen som testas, och var.
 
 **Vad en buggfix kräver.** Först ett test som visar buggen och är rött, i en egen commit. Sedan fixen i nästa commit, som gör testet grönt. Testnamnet eller en kommentar säger vilket skuldnummer i `docs/debt.md` det gäller, till exempel `skuld #21: ...`. Då syns det i historiken att testet faktiskt fångade felet, och testet blir rött igen om buggen kommer tillbaka.
 
-**Hur API:et mockas.** Med `vi.mock('../api')` i varje testfil, så att `get` och `post` blir mockfunktioner som testet själv bestämmer svaret på. Testdata byggs med funktionerna i `client/src/test/data.ts`, som följer typerna i `@utpost/shared`. Ändras kontraktet slutar testdatan att kompilera, så testerna kan inte tyst testa mot gamla fält. Jag mockar inte `fetch`, eftersom det är `api.ts` som är gränsen mot servern.
+**Hur API:et mockas.** Med `vi.mock('../api')` eller `vi.mock('../graphql')` i varje testfil, så att `get` och `post` blir mockfunktioner som testet själv bestämmer svaret på. Testdata byggs med funktionerna i `client/src/test/data.ts`, som följer typerna i `@utpost/shared`. Ändras kontraktet slutar testdatan att kompilera, så testerna kan inte tyst testa mot gamla fält. Jag mockar inte `fetch`, eftersom det är `api.ts` som är gränsen mot servern.
 
 **Täckningskrav: nej.** Jag har inget krav på procent täckning. En siffra går att nå med tester som kör koden utan att kontrollera något, och då säger den inget. I stället ska varje rad i kartan ovan ha ett test som skulle bli rött om beteendet gick sönder. Jag kan ändra mig när API:et har egna tester och det finns mer logik att täcka.
 
