@@ -1,4 +1,4 @@
-# Hela Utpost: docker compose up --build
+# Hela Utpost: docker compose up --build, sedan http://localhost:3001
 # Bara databaserna (och npm run dev utanför Docker): docker compose up -d postgres mongo
 #
 # Lösenorden är samma utvecklingslösenord som redan står i api/src/config.js (skuld #8).
@@ -22,7 +22,8 @@ services:
       retries: 10
 
   mongo:
-    image: mongo:8
+    # 8.2 i stället för 8: taggen 8 blir aldrig healthy på nyare Docker Desktop.
+    image: mongo:8.2
     environment:
       MONGO_INITDB_ROOT_USERNAME: utpost
       MONGO_INITDB_ROOT_PASSWORD: utpost
@@ -47,9 +48,7 @@ services:
       # vanliga portar. localhost skulle peka på API-containern själv.
       DATABASE_URL: postgres://utpost:utpost@postgres:5432/utpost
       MONGO_URL: mongodb://utpost:utpost@mongo:27017/utpost?authSource=admin
-    ports:
-      # Webbläsaren anropar API:et direkt, så porten måste nås från värden.
-      - "4000:4000"
+    # Ingen publicerad port. Webbläsaren når API:et via nginx i client (/api och /graphql).
     depends_on:
       postgres:
         condition: service_healthy
@@ -60,8 +59,9 @@ services:
     build:
       context: .
       dockerfile: client/Dockerfile
+    # nginx lyssnar på 80 i containern.
     ports:
-      - "3001:3001"
+      - "3001:80"
     depends_on:
       - api
 
