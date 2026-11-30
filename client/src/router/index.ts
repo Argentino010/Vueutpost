@@ -1,4 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router'
+import HomeView from '../views/HomeView.vue'
 import GuidesView from '../views/GuidesView.vue'
 import ToursView from '../views/ToursView.vue'
 import TourDetailView from '../views/TourDetailView.vue'
@@ -7,7 +8,7 @@ import NotFoundView from '../views/NotFoundView.vue'
 
 // Bara vyer som är flyttade från React finns här. Allt annat visar NotFoundView.
 const routes = [
-  { path: '/', redirect: '/guider' },
+  { path: '/', name: 'home', component: HomeView },
   { path: '/guider', name: 'guides', component: GuidesView },
   { path: '/turer', name: 'tours', component: ToursView },
   { path: '/turer/:id', name: 'tour', component: TourDetailView },
