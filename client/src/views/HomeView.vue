@@ -69,7 +69,7 @@ onMounted(async () => {
     <ul class="list">
       <li v-for="g in data.popularGuides" :key="g.slug">
         <RouterLink :to="`/guider/${g.slug}`">{{ g.title }}</RouterLink>
-        <span class="muted"> {{ g.region }}</span>
+        <span class="muted">{{ g.region }}</span>
       </li>
     </ul>
 
@@ -77,7 +77,7 @@ onMounted(async () => {
     <ul class="list">
       <li v-for="t in data.tours" :key="t.id">
         <RouterLink :to="`/turer/${t.id}`">{{ t.title }}</RouterLink>
-        <span class="muted"> {{ km(t.distanceM) }} km</span>
+        <span class="muted">{{ km(t.distanceM) }} km</span>
       </li>
     </ul>
 
@@ -85,8 +85,15 @@ onMounted(async () => {
     <ul class="list">
       <li v-for="g in data.guides" :key="g.slug">
         <RouterLink :to="`/guider/${g.slug}`">{{ g.title }}</RouterLink>
-        <span class="muted"> {{ g.region }} · {{ g.difficulty }} · {{ g.lengthKm }} km</span>
+        <span class="muted">{{ g.region }} · {{ g.difficulty }} · {{ g.lengthKm }} km</span>
       </li>
     </ul>
   </div>
 </template>
+
+<style scoped>
+/* Vue tar bort mellanslaget först i <span>, så avståndet till länken sätts här. */
+.list .muted {
+  margin-left: 8px;
+}
+</style>
