@@ -1,3 +1,5 @@
+import { GraphQLError } from 'graphql';
+
 // En resolver är en funktion per fält: (parent, args, context) => värde.
 // Har ett fält ingen resolver läser GraphQL egenskapen med samma namn på parent.
 // Därför behöver Guide.title ingen funktion, men Guide.lengthKm gör det (kolumnen heter length_km).
@@ -25,6 +27,23 @@ export const resolvers = {
       ).rows,
     tour: async (_, { id }, { query }) =>
       (await query('select * from tours where id = $1', [id])).rows[0] ?? null,
+  },
+
+  Mutation: {
+    createTour: async (_, { input }, { query, user }) => {
+      if (!user) {
+        throw new GraphQLError('Du måste vara inloggad för att spara en tur', {
+          extensions: { code: 'UNAUTHENTICATED' },
+        });
+      }
+      // user_id kommer från token, aldrig från input. Annars kunde vem som helst spara i någon annans namn.
+      const result = await query(
+        `insert into tours (user_id, guide_id, title, started_at, distance_m, notes)
+         values ($1,$2,$3,$4,$5,$6) returning *`,
+        [user.id, input.guideId ?? null, input.title, input.startedAt, input.distanceM, input.notes ?? null],
+      );
+      return result.rows[0];
+    },
   },
 
   // Fältresolvers som översätter kolumnnamnen till schemats namn.

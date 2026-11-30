@@ -62,4 +62,17 @@ export const typeDefs = /* GraphQL */ `
     tours(limit: Int = 50): [Tour!]!
     tour(id: ID!): Tour
   }
+
+  input CreateTourInput {
+    title: String!
+    guideId: ID
+    startedAt: String!
+    distanceM: Int!
+    notes: String
+  }
+
+  type Mutation {
+    "Kräver inloggning (Authorization: Bearer <token>). Turen sparas på den inloggade användaren."
+    createTour(input: CreateTourInput!): Tour!
+  }
 `;
