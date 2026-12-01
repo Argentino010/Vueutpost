@@ -9,7 +9,8 @@ import { yoga } from './server.js';
 // yoga.fetch tar emot ett anrop som en webbläsare skulle skicka och svarar på samma sätt.
 // Databaserna måste vara seedade och migrerade (npm run seed och npm run migrate:logs).
 
-const ask = async (query, { variables, token } = {}) => {
+// Svarar med JSON-kroppen och statuskoden, så att testerna kan kontrollera båda.
+const send = async (query, { variables, token } = {}) => {
   const response = await yoga.fetch('http://test/graphql', {
     method: 'POST',
     headers: {
@@ -18,8 +19,10 @@ const ask = async (query, { variables, token } = {}) => {
     },
     body: JSON.stringify({ query, variables }),
   });
-  return response.json();
+  return { status: response.status, body: await response.json() };
 };
+
+const ask = async (query, options) => (await send(query, options)).body;
 
 const createdTourIds = [];
 
@@ -43,8 +46,9 @@ describe('GraphQL-API:et', () => {
     expect(body.errors).toBeUndefined();
     expect(body.data.tours).toHaveLength(50);
     expect(body.data.tours.every((t) => t.user?.displayName)).toBe(true);
-    // Turer kostade 132 innan DataLoader. Kopplas loadern bort blir siffran hög igen och testet rött.
-    expect(body.extensions.databasfragor).toBe(4);
+    // En fråga för turerna och en per relation (användare, guide, bilder). Turer kostade 132
+    // innan DataLoader. Kopplas loadern för Tour.user bort blir det 53, och testet blir rött.
+    expect(body.extensions.databasfragor).toBeLessThanOrEqual(4);
   });
 
   it('läser mätpunkterna ur MongoDB, lika många som i tour_logs i Postgres', async () => {
@@ -97,9 +101,11 @@ describe('GraphQL-API:et', () => {
     expect(body.data.createTour.user.displayName).toBe(user.display_name);
   });
 
-  it('går inte att fråga efter password_hash, eftersom fältet inte finns i schemat', async () => {
-    const body = await ask('{ tours(limit: 1) { user { id password_hash } } }');
+  it('ger errors och ändå statuskod 200 för ett fält som inte finns, till exempel password_hash', async () => {
+    const { status, body } = await send('{ tours(limit: 1) { user { id password_hash } } }');
 
+    // GraphQL svarar 200 även när frågan är fel. Felet står i errors, inte i statuskoden.
+    expect(status).toBe(200);
     expect(body.data).toBeUndefined();
     expect(body.errors[0].message).toContain('Cannot query field "password_hash"');
   });

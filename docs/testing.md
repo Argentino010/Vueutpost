@@ -45,7 +45,7 @@ Vad i kodbasen som testas, och var.
 | `api/src/graphql/` Turer | Regressionstest för N+1: 50 turer med användare, guide och bilder kostar 4 databasfrågor (`extensions.databasfragor`) | Integration | `api/src/graphql/server.test.js` |
 | `api/src/graphql/` Tour.logs | Mätpunkterna läses ur MongoDB, lika många som raderna i `tour_logs` | Integration | `api/src/graphql/server.test.js` |
 | `api/src/graphql/` createTour | Utan token blir svaret `UNAUTHENTICATED` och inget sparas. Med token sparas turen på användaren i token | Integration | `api/src/graphql/server.test.js` |
-| `api/src/graphql/schema.js` | `password_hash` går inte att fråga efter. En guide som inte finns blir `null` | Integration | `api/src/graphql/server.test.js` |
+| `api/src/graphql/schema.js` | Ett fält som inte finns, till exempel `password_hash`, ger `errors` och ändå statuskod 200. En guide som inte finns blir `null` | Integration | `api/src/graphql/server.test.js` |
 | `client/src/api.ts` | Testas inte direkt, mockas i alla andra tester | – | – |
 | `api/src/routes/*` (REST) | Bara typkontroll av `guides.ts`. Inga körande tester | Typer | – |
 
@@ -57,7 +57,9 @@ Vad i kodbasen som testas, och var.
 
 **Hur API:et mockas i klienten.** Med `vi.mock('../api')` för REST och `vi.mock('@urql/vue')` för GraphQL i varje testfil, så att `get`, `post` och `useQuery` blir mockfunktioner som testet själv bestämmer svaret på. Svaret från `useQuery` har typen som codegen genererade ur frågan, till exempel `TurerQuery`. Testdata byggs med funktionerna i `client/src/test/data.ts`, som följer typerna i `@utpost/shared`. Ändras kontraktet slutar testdatan att kompilera, så testerna kan inte tyst testa mot gamla fält. Jag mockar inte `fetch`, eftersom det är `api.ts` och `useQuery` som är gränsen mot servern.
 
-**Integrationstesterna i `api/`.** De kör `yoga.fetch` mot en riktig Postgres och MongoDB, utan någon server igång. Databaserna måste vara seedade och migrerade (`npm run seed` och `npm run migrate:logs`). Lokalt är det compose-databaserna, i CI tjänsterna i jobbet Integration (se [pipeline.md](pipeline.md)). Ett test som skriver till databasen tar bort det det skapade efteråt. Regressionstestet för N+1 läser `extensions.databasfragor`. När jag kopplade bort loadern för `Tour.user` blev det rött med `expected 53 to be 4`. `api/vitest.config.js` har `ssr.resolve.conditions: ['node']`. Utan den kan Vitest och Node ladda olika filer av paketet `graphql`, och då blir `UNAUTHENTICATED` till `INTERNAL_SERVER_ERROR`. Jag fick just det felet första gången, när API:et hade `graphql` 16 och klienten 17.
+**Integrationstesterna i `api/`.** De kör `yoga.fetch` mot en riktig Postgres och MongoDB, utan någon server igång. Databaserna måste vara seedade och migrerade (`npm run seed` och `npm run migrate:logs`). Lokalt är det compose-databaserna, i CI tjänsterna i jobbet Integration (se [pipeline.md](pipeline.md)). Ett test som skriver till databasen tar bort det det skapade efteråt. Regressionstestet för N+1 läser `extensions.databasfragor` och kräver högst 4. När jag kopplade bort loadern för `Tour.user` blev det rött med `AssertionError: expected 53 to be less than or equal to 4`, och de andra fem var fortfarande gröna. Klientens tester var gröna hela tiden, eftersom de mockar `useQuery` och aldrig når en resolver.
+
+`api/vitest.config.js` har `ssr: { resolve: { conditions: ['module', 'node'] } }`. Första gången jag körde testerna blev `UNAUTHENTICATED` till `INTERNAL_SERVER_ERROR`. API:et hade då `graphql` 16 och klienten 17, och Vitest och graphql-yoga laddade olika filer av paketet, så `GraphQLError` blev två olika klasser. Jag uppgraderade API:et till `graphql` 17. Sedan dess går testerna gröna hos mig även utan raden, men jag har den kvar, eftersom det är samma fel som övningen varnar för.
 
 **Täckningskrav: nej.** Jag har inget krav på procent täckning. En siffra går att nå med tester som kör koden utan att kontrollera något, och då säger den inget. I stället ska varje rad i kartan ovan ha ett test som skulle bli rött om beteendet gick sönder. Jag kan ändra mig när API:et har egna tester och det finns mer logik att täcka.
 
@@ -103,12 +105,12 @@ Mätt lokalt den 2026-12-01.
 | Kommando | Tester | Tid |
 |---|---|---|
 | `npm test` (klienten) | 23 i 9 filer | 1,8 s |
-| `npm run test:api` (integration) | 6 i 1 fil | 0,4 s |
+| `npm run test:api` (integration) | 6 i 1 fil | 0,6 s |
 
 Sista raderna ur `npm run test:api`:
 
 ```
  Test Files  1 passed (1)
       Tests  6 passed (6)
-   Duration  405ms
+   Duration  568ms
 ```

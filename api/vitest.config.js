@@ -5,10 +5,10 @@ import { defineConfig } from 'vitest/config';
 // Integration DATABASE_URL och MONGO_URL till databaserna på localhost:5432 och 27017.
 export default defineConfig({
   // graphql finns i flera varianter (en för utveckling och en vanlig). Utan den här raden kan
-  // Vitest ladda en variant för vår kod och Node en annan för graphql-yoga. Då känner yoga inte
-  // igen vårt GraphQLError, och UNAUTHENTICATED blir INTERNAL_SERVER_ERROR. Med villkoret node
-  // väljer Vitest samma fil som Node gör.
-  ssr: { resolve: { conditions: ['node'] } },
+  // Vitest ladda en variant för vår kod och Node en annan för graphql-yoga. Då är GraphQLError två
+  // olika klasser, yoga känner inte igen vårt fel, och UNAUTHENTICATED blir INTERNAL_SERVER_ERROR.
+  // Raden ska stå bredvid test, inte inuti.
+  ssr: { resolve: { conditions: ['module', 'node'] } },
   test: {
     environment: 'node',
     include: ['src/**/*.test.js'],
