@@ -26,7 +26,7 @@ const groupedInKeyOrder = (rows, key, ids) => {
 
 // Skapas per anrop i context (server.js), aldrig globalt. En loader cachar det den har hämtat,
 // och en global loader skulle dela den cachen mellan alla anrop och användare.
-export const createLoaders = ({ query }) => ({
+export const createLoaders = ({ query, mongoFind }) => ({
   user: new DataLoader(async (ids) =>
     inKeyOrder((await query('select * from users where id = any($1)', [ids])).rows, ids),
   ),
@@ -41,15 +41,11 @@ export const createLoaders = ({ query }) => ({
       tourIds,
     ),
   ),
-  logs: new DataLoader(async (tourIds) =>
-    groupedInKeyOrder(
-      (
-        await query('select * from tour_logs where tour_id = any($1) order by recorded_at', [
-          tourIds,
-        ])
-      ).rows,
-      'tour_id',
-      tourIds,
-    ),
-  ),
+  // Mätpunkterna ligger i MongoDB sedan M5, ett dokument per tur med logs inbäddat.
+  // Samma mönster: en fråga för alla turer i svaret, och svaren i nycklarnas ordning.
+  logs: new DataLoader(async (tourIds) => {
+    const docs = await mongoFind('tours', { tour_id: { $in: tourIds } }, { tour_id: 1, logs: 1 });
+    const byTour = new Map(docs.map((doc) => [doc.tour_id, doc.logs]));
+    return tourIds.map((id) => byTour.get(id) ?? []);
+  }),
 });

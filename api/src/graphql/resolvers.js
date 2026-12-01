@@ -58,8 +58,9 @@ export const resolvers = {
     displayName: (user) => user.display_name,
   },
 
+  // Mätpunkterna kommer från dokumentet i MongoDB, där tiden heter t.
   LogPoint: {
-    recordedAt: (log) => iso(log.recorded_at),
+    recordedAt: (log) => iso(log.t),
     elevationM: (log) => log.elevation_m,
     heartRate: (log) => log.heart_rate,
   },
