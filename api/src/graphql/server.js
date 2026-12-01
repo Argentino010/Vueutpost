@@ -5,6 +5,7 @@ import { config } from '../config.js';
 import { pool } from '../db/client.js';
 import { typeDefs } from './schema.js';
 import { resolvers } from './resolvers.js';
+import { createLoaders } from './loaders.js';
 
 // Läser samma JWT som REST-routerna (lib/auth.js), från Authorization: Bearer <token>.
 // Utan giltig token blir user null, och varje resolver bestämmer själv om det räcker.
@@ -37,13 +38,16 @@ export const yoga = createYoga({
   // context skapas en gång per anrop och skickas som tredje argument till varje resolver.
   context: ({ request }) => {
     const stats = { queries: 0 };
+    const query = (sql, params) => {
+      stats.queries += 1;
+      return pool.query(sql, params);
+    };
     return {
       user: userFrom(request),
       stats,
-      query: (sql, params) => {
-        stats.queries += 1;
-        return pool.query(sql, params);
-      },
+      query,
+      // Nya loaders för varje anrop. Två fält i samma anrop delar cache, två anrop gör det inte.
+      loaders: createLoaders({ query }),
     };
   },
 });
