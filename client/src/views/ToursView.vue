@@ -1,28 +1,38 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
-import type { TourListItem } from '@utpost/shared'
-import { get } from '../api'
+import { useQuery } from '@urql/vue'
+import { graphql } from '../gql'
 import { km } from '../lib/format'
 
-const tours = ref<TourListItem[]>([])
-const loading = ref(true)
-const error = ref<string | null>(null)
-
-onMounted(async () => {
-  try {
-    tours.value = await get<TourListItem[]>('/tours')
-  } catch (err) {
-    error.value = err instanceof Error ? err.message : String(err)
-  } finally {
-    loading.value = false
+// Turlistan via GraphQL från M5. Via REST hämtade GET /api/tours 273 kB med alla mätpunkter
+// för en tabell med fem kolumner. Frågan ber bara om det tabellen visar. user, guide och photos
+// kostade 132 databasfrågor i M4. Med DataLoader i API:et kostar hela frågan 4
+// (se extensions.databasfragor i svaret).
+const ToursDocument = graphql(/* GraphQL */ `
+  query Turer {
+    tours(limit: 50) {
+      id
+      title
+      distanceM
+      user {
+        displayName
+      }
+      guide {
+        title
+      }
+      photos {
+        id
+      }
+    }
   }
-})
+`)
+
+const { data, fetching, error } = useQuery({ query: ToursDocument })
 </script>
 
 <template>
-  <p v-if="loading">Laddar turer...</p>
-  <p v-else-if="error" class="error">Kunde inte hämta turerna: {{ error }}</p>
-  <div v-else>
+  <p v-if="fetching">Laddar turer...</p>
+  <p v-else-if="error" class="error" role="alert">Kunde inte hämta turerna: {{ error.message }}</p>
+  <div v-else-if="data">
     <h1>Turer</h1>
     <table class="tours">
       <thead>
@@ -35,13 +45,13 @@ onMounted(async () => {
         </tr>
       </thead>
       <tbody>
-        <tr v-for="t in tours" :key="t.id">
+        <tr v-for="t in data.tours" :key="t.id">
           <td>
             <RouterLink :to="`/turer/${t.id}`">{{ t.title }}</RouterLink>
           </td>
-          <td>{{ t.user?.display_name }}</td>
+          <td>{{ t.user?.displayName }}</td>
           <td>{{ t.guide ? t.guide.title : '-' }}</td>
-          <td>{{ km(t.distance_m) }} km</td>
+          <td>{{ km(t.distanceM) }} km</td>
           <td>{{ t.photos.length }}</td>
         </tr>
       </tbody>
