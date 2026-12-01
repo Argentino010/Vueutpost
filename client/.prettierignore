@@ -1,0 +1,2 @@
+# Genereras av codegen (npm run codegen) och ska inte formateras för hand.
+src/gql/
