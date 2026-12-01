@@ -19,13 +19,17 @@ const userFrom = (request) => {
   }
 };
 
-// En rad i loggen per anrop med hur många databasfrågor GraphQL-frågan kostade,
-// till exempel "graphql Home: 4 databasfrågor". Siffrorna används i docs/decisions/api-stil.md.
-const logQueryCount = {
+// Räknar hur många databasfrågor ett anrop kostade. Siffran skrivs i loggen, till exempel
+// "graphql Turer: 4 databasfrågor", och läggs i svaret under extensions.databasfragor.
+// Då syns den i GraphiQL och i nätverksfliken, och integrationstesterna kan läsa den.
+const countQueries = {
   onExecute: ({ args }) => ({
-    onExecuteDone: () => {
+    onExecuteDone: ({ result, setResult }) => {
+      if (Symbol.asyncIterator in result) return;
       const name = getOperationAST(args.document, args.operationName)?.name?.value ?? 'anonym';
-      console.log(`graphql ${name}: ${args.contextValue.stats.queries} databasfrågor`);
+      const n = args.contextValue.stats.queries;
+      console.log(`graphql ${name}: ${n} databasfrågor`);
+      setResult({ ...result, extensions: { ...result.extensions, databasfragor: n } });
     },
   }),
 };
@@ -34,7 +38,7 @@ const logQueryCount = {
 export const yoga = createYoga({
   schema: createSchema({ typeDefs, resolvers }),
   graphqlEndpoint: '/graphql',
-  plugins: [logQueryCount],
+  plugins: [countQueries],
   // context skapas en gång per anrop och skickas som tredje argument till varje resolver.
   context: ({ request }) => {
     const stats = { queries: 0 };
