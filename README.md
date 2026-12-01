@@ -12,7 +12,8 @@ Kräver bara Docker. Node finns inuti imagen (`node:22-alpine`), så vilken Node
 
 ```bash
 docker compose up --build                # postgres, mongo, api och client
-docker compose exec api npm run seed     # i ett annat terminalfönster, första gången
+docker compose exec api npm run seed           # i ett annat terminalfönster, första gången
+docker compose exec api npm run migrate:logs   # flyttar mätpunkterna till MongoDB
 ```
 
 Allt nås på http://localhost:3001:
@@ -42,6 +43,7 @@ Snabbast när man utvecklar, eftersom ändringar laddas om direkt. Kräver **Nod
 npm install
 docker compose up -d postgres mongo
 npm run seed
+npm run migrate:logs
 npm run dev          # API:et på :4000 och React-appen på :3000
 npm run dev:client   # Vue-klienten på :3001 (i ett eget terminalfönster)
 ```
@@ -50,7 +52,7 @@ Klienten anropar relativa adresser (`/api` och `/graphql`). Med `npm run dev:cli
 
 Utan miljövariabler pratar API:et med databaserna på `localhost:5433` (Postgres) och `localhost:27017` (MongoDB). Inne i compose sätts `DATABASE_URL` och `MONGO_URL` till tjänstnamnen i stället, se kommentarerna i `compose.yaml`.
 
-`npm run mongo:smoke -- <tur-id>` skriver en tur som ett dokument i MongoDB och visar hur stort det blir.
+`npm run mongo:smoke -- <tur-id>` skriver en tur som ett dokument i MongoDB och visar hur stort det blir. `npm run migrate:logs` gör samma sak för alla turer och måste köras efter `npm run seed`, annars har turerna inga mätpunkter i GraphQL.
 
 ## Mätning före/efter (M5)
 
@@ -64,6 +66,30 @@ Mätt den 2026-12-01 mot min seedade databas (50 turer). Före-siffran togs inna
 | `TurerMedLoggar` | samma som `Turer` plus `logs { elevationM }` | 182 (plus en fråga per tur mot `tour_logs`) | 5 |
 
 Före körde varje relation en egen fråga per tur. Det var N+1 (skuld #12). Efter gör DataLoader i `api/src/graphql/loaders.js` en fråga per relation för hela listan: turerna, användarna, guiderna och bilderna. Svaret är detsamma, jag jämförde `data` före och efter.
+
+### Migreringen av turloggarna
+
+`npm run migrate:logs` flyttar mätpunkterna från `tour_logs` i Postgres till ett dokument per tur i MongoDB (`api/src/db/migrate-logs.js`). Efteråt räknar skriptet i MongoDB: lika många dokument som turer och lika många mätpunkter som rader i `tour_logs`. Stämmer det inte avslutas det med en felkod. `Tour.logs` i GraphQL läser nu MongoDB. Tabellen `tour_logs` ligger kvar, eftersom REST-routerna fortfarande läser den.
+
+Första körningen, mot en tom collection:
+
+```
+Postgres: 200 turer, 5816 rader i tour_logs
+MongoDB:  200 dokument i tours (200 nya, 0 ersatta), 5816 mätpunkter
+Tid: 87 ms
+Verifierat: alla turer och mätpunkter finns i MongoDB.
+```
+
+Andra körningen. Inget nytt skapas, de 200 dokumenten ersätts:
+
+```
+Postgres: 200 turer, 5816 rader i tour_logs
+MongoDB:  200 dokument i tours (0 nya, 200 ersatta), 5816 mätpunkter
+Tid: 63 ms
+Verifierat: alla turer och mätpunkter finns i MongoDB.
+```
+
+Svaret på `TurerMedLoggar` är detsamma som när mätpunkterna lästes från Postgres. Det kostar fortfarande 5 databasfrågor, varav en mot MongoDB.
 
 ## Struktur
 
