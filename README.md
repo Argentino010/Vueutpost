@@ -52,6 +52,19 @@ Utan miljövariabler pratar API:et med databaserna på `localhost:5433` (Postgre
 
 `npm run mongo:smoke -- <tur-id>` skriver en tur som ett dokument i MongoDB och visar hur stort det blir.
 
+## Mätning före/efter (M5)
+
+### N+1 i GraphQL
+
+Mätt den 2026-12-01 mot min seedade databas (50 turer), innan något ändrats. Siffran kommer från API-loggen (`graphql Turer: 132 databasfrågor`).
+
+| Fråga | Vad den ber om | Databasfrågor före |
+|---|---|---|
+| `Turer` (min tyngsta, samma fält som turlistan visar) | `tours { id title distanceM user { displayName } guide { title } photos { id } }` | 132 (1 + användare 50 + guider 31 + bilder 50) |
+| `TurerMedLoggar` | samma som `Turer` plus `logs { elevationM }` | 182 (plus en fråga per tur mot `tour_logs`) |
+
+Varje relation körs en gång per tur. Det är N+1 (skuld #12).
+
 ## Struktur
 
 - `shared/` – paketet `@utpost/shared` med typerna för API-kontraktet (Guide, Tour, TourLog, User, ApiError). Både `api/` och `client/` importerar dem
