@@ -1,7 +1,7 @@
 # Var datan ska ligga
 
 **Datum:** 2026-11-29
-**Status:** Beslutat i M3. Migreringen görs i M5.
+**Status:** Beslutat i M3. Mätpunkterna migrerades i M5, se Uppföljning M5 sist.
 
 ## Beslut
 
@@ -94,3 +94,14 @@ Collection `tours` i databasen `utpost`. Exemplet är tur 170 ur seeden, med en 
 - Tills M5 är klar finns en kopia av några turer i Mongo (från `mongo:smoke`). Postgres är fortfarande sanningen.
 
 **Skrivet och signerat av:** Fausto Spalvieri, 2026-11-29. Jag gör projektet ensam, så beslutet är inte diskuterat i ett team.
+
+## Uppföljning M5 (2026-12-02)
+
+Migreringen blev mindre än planen ovan, eftersom M5 bara krävde att mätpunkterna flyttas och att GraphQL läser dem från MongoDB.
+
+- **Skriptet** heter `api/src/db/migrate-logs.js` (`npm run migrate:logs`). Det läser alla turer och mätpunkter med två frågor i stället för i omgångar om 100, eftersom 200 turer och runt 6 000 punkter ryms i minnet. Det skriver med `bulkWrite`, `replaceOne` och upsert på `tour_id`, och det unika indexet skapas först.
+- **Verifieringen** räknar dokument mot turer och mätpunkter mot rader i `tour_logs`, och avslutar med felkod 1 om något skiljer. Stickprovet på tio turer gjorde jag inte i skriptet. I stället jämförde jag hela svaret på `TurerMedLoggar` före och efter, och integrationstestet jämför antalet punkter för en tur mot Postgres.
+- **`stats`** har bara `points`. Höjdmetrarna räknas fortfarande i klienten.
+- **Bara GraphQL läser MongoDB** (`Tour.logs` via loadern). REST-routerna läser fortfarande `tours` och `tour_logs` i Postgres, eftersom React-appen i `web/` använder dem. Därför är tabellerna kvar och inte skrivskyddade än. När `web/` tas bort i M6 bestämmer jag om `tour_logs` ska bort.
+- **Ett fel jag hittade:** tidskolumnerna är `timestamp` utan tidszon. Node läser dem i datorns tidszon, så när skriptet kördes på min Mac blev tiderna en timme fel. Skriptet läser dem nu med `at time zone 'UTC'`, som API:et i Docker gör.
+- **Pipelinen** har fått MongoDB som service i jobbet Integration, som raden under Konsekvenser sa.

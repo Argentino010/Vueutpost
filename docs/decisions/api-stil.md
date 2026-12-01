@@ -1,7 +1,7 @@
 # API-stil: GraphQL och REST
 
 **Datum:** 2026-11-30
-**Status:** Beslutat i M4. Klientbibliotek, cache, codegen och N+1 tas i M5.
+**Status:** Beslutat i M4. Klientbibliotek, cache, codegen och N+1 löstes i M5, se Uppföljning M5 sist.
 
 ## Beslut
 
@@ -65,5 +65,13 @@ Schemat ligger i `api/src/graphql/schema.js` och är skrivet utifrån vyerna, in
 - **Vem som helst kan skicka en dyr fråga.** `tours(limit)` har ett tak på 200, men ett djup- eller kostnadstak saknas än så länge.
 - **Två stilar att underhålla.** REST-routerna ligger kvar tills ingen klient använder dem. README och detta dokument säger vilken stil som gäller för vad.
 - **Svarstyperna skrivs för hand.** `HomeData` i klienten kontrolleras inte mot schemat, så ett stavfel i frågan märks först när den körs. Codegen kommer i M5.
+
+## Uppföljning M5 (2026-12-02)
+
+- **N+1:** DataLoader i `api/src/graphql/loaders.js`. `Turer` kostar 4 databasfrågor i stället för 132, och siffran står i svaret under `extensions.databasfragor`. Ett integrationstest blir rött om den går upp igen.
+- **Cache:** klienten använder urql med `cacheExchange`. Samma fråga skickas en gång per besök, inte varje gång man går tillbaka till vyn. Det är fortfarande ingen HTTP-cache, så en omladdning hämtar om.
+- **Typerna** genereras av codegen ur schemat (`client/src/gql/`), och `npm run typecheck` stoppar en fråga som ber om ett fält som inte finns. `HomeData` som jag skrev för hand är borta.
+- **Turlistan** hämtar via GraphQL i stället för `GET /api/tours`.
+- Kvar från listan ovan: djup- eller kostnadstak på frågor, och att flytta skrivningarna när de har fått behörighetskontroll (M8).
 
 **Skrivet och signerat av:** Fausto Spalvieri, 2026-11-30. Jag gör projektet ensam, så beslutet är inte diskuterat i ett team.

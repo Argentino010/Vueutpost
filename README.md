@@ -67,6 +67,15 @@ Mätt den 2026-12-01 mot min seedade databas (50 turer). Före-siffran togs inna
 
 Före körde varje relation en egen fråga per tur. Det var N+1 (skuld #12). Efter gör DataLoader i `api/src/graphql/loaders.js` en fråga per relation för hela listan: turerna, användarna, guiderna och bilderna. Svaret är detsamma, jag jämförde `data` före och efter.
 
+Ett integrationstest håller fast vid siffran (`api/src/graphql/server.test.js`, testet "regression N+1: Turer kostar 4 databasfrågor, en per relation och inte en per tur"). När jag kopplade bort loadern för `Tour.user` och skrev tillbaka M4:s resolver blev det rött:
+
+```
+AssertionError: expected 53 to be less than or equal to 4
+Tests  1 failed | 5 passed (6)
+```
+
+53 är 1 fråga för turerna, 50 för användarna och en var för guiderna och bilderna, som fortfarande hade sina loaders. Klientens tester var gröna hela tiden, eftersom de mockar `useQuery`.
+
 ### Migreringen av turloggarna
 
 `npm run migrate:logs` flyttar mätpunkterna från `tour_logs` i Postgres till ett dokument per tur i MongoDB (`api/src/db/migrate-logs.js`). Efteråt räknar skriptet i MongoDB: lika många dokument som turer och lika många mätpunkter som rader i `tour_logs`. Stämmer det inte avslutas det med en felkod. `Tour.logs` i GraphQL läser nu MongoDB. Tabellen `tour_logs` ligger kvar, eftersom REST-routerna fortfarande läser den.
@@ -137,13 +146,14 @@ Det var 25 tester efter M4. De två testerna för `gql()` togs bort med filen.
 
 ## Kommandon
 
-Kör från roten. Alla fem körs också i CI på varje PR, se [docs/pipeline.md](docs/pipeline.md).
+Kör från roten. De fem första körs i jobbet Kontroll och `test:api` i jobbet Integration, på varje PR. Se [docs/pipeline.md](docs/pipeline.md).
 
 ```bash
 npm run lint           # ESLint på client/
 npm run format:check   # Prettier, kontrollerar bara och ändrar inget
-npm run typecheck      # vue-tsc i client/ och tsc --noEmit i api/
-npm test               # Vitest, kör en gång och avslutar. Se docs/testing.md
+npm run typecheck      # codegen, sedan vue-tsc i client/ och tsc --noEmit i api/
+npm test               # Vitest i client/, kör en gång och avslutar. Se docs/testing.md
+npm run test:api       # integrationstesterna i api/, kräver seedade och migrerade databaser
 npm run build          # bygger client/ med Vite
 ```
 

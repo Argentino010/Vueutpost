@@ -94,6 +94,15 @@ Tiderna i GitHub Actions kommer från de tre första körningarna på `main` (ef
 | `npm run build` | 0,9 s | 1–2 s |
 | **Hela jobbet** | ca 6 s | **13–19 s** |
 
+### Jobbet Integration (M5)
+
+| Körning | Integration | Kontroll | Image |
+|---|---|---|---|
+| [PR #55](https://github.com/Argentino010/Vueutpost/pull/55) ([körningen](https://github.com/Argentino010/Vueutpost/actions/runs/46767542150)) | 43 s | 29 s | 1 min 31 s |
+| `main` efter merge ([körningen](https://github.com/Argentino010/Vueutpost/actions/runs/46767952815)) | 44 s | 30 s | 27 s |
+
+Av Integrations 43 sekunder går 21 till att starta containrarna och vänta på healthcheckarna och 12 till `npm ci`. Seed, migrering och de sex testerna tar tillsammans runt 3 sekunder. Integration körs parallellt med Kontroll, så hela körningen blir inte längre än det långsammaste jobbet.
+
 `npm ci` tar längst. Om pipelinen blev för långsam skulle jag först dela upp jobbet i två jobb som körs parallellt (lint och format i det ena, test och bygge i det andra), eftersom inget av stegen behöver vänta på de andra. Jag skulle inte ta bort något av stegen, för vart och ett fångar något som de andra missar.
 
 ## Bevis: en PR som blockerades
@@ -115,5 +124,7 @@ Rulesetet heter "Skydda main" och ställs in under Settings → Rules → Rulese
 | Block force pushes | På | Historiken på `main` kan inte skrivas om. |
 | Restrict deletions | På | `main` kan inte raderas. |
 | Bypass list | Tom | Reglerna gäller även mig som admin. |
+
+Sedan 2026-12-02 kräver rulesetet tre checks: `Kontroll`, `Image` och `Integration`. Integration lades till först efter att jobbet hade kört på `main`, annars hittar rulesetet inte checken och PR:erna väntar på "Expected".
 
 **Varför 0 godkännanden?** M1 kräver både minst en godkännare och att reglerna gäller admins. Jag jobbar ensam, och GitHub låter mig inte godkänna mina egna PR:er. Båda kraven går alltså inte att uppfylla samtidigt. I M0 löste jag det med ett undantag för mig som admin, men ett undantag släpper också igenom röda checks. Därför har jag valt bort godkännandet och behållit det viktigaste: ingen, inte heller jag, kan få in kod i `main` utan en PR och en grön pipeline. Granskningen gör jag själv med checklistan i PR-mallen.
