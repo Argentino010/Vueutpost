@@ -46,6 +46,70 @@ jobs:
       - name: Bygge
         run: npm run build
 
+  integration:
+    # Integrationstesterna i api/ mot riktiga databaser. Klientens tester i Kontroll mockar
+    # useQuery och kan aldrig se om API:et gör en databasfråga per tur igen. Det kan bara det här jobbet.
+    # Namnet är required check i rulesetet, precis som Kontroll och Image.
+    name: Integration
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # Databaserna startas som services bredvid jobbet. Portarna mappas till runnern, så testerna
+    # når dem på localhost:5432 och localhost:27017. Inte postgres eller mongo som i compose,
+    # och inte 5433 som lokalt. Lösenorden är samma utvecklingslösenord som i compose (skuld #8).
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: utpost
+          POSTGRES_PASSWORD: utpost
+          POSTGRES_DB: utpost
+        ports:
+          - 5432:5432
+        # Jobbet väntar tills healthchecken säger ja innan stegen startar.
+        options: >-
+          --health-cmd "pg_isready -U utpost -d utpost"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+      mongo:
+        image: mongo:8.2
+        env:
+          MONGO_INITDB_ROOT_USERNAME: utpost
+          MONGO_INITDB_ROOT_PASSWORD: utpost
+        ports:
+          - 27017:27017
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.runCommand({ping:1}).ok'"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+          --health-start-period 10s
+    env:
+      DATABASE_URL: postgres://utpost:utpost@localhost:5432/utpost
+      MONGO_URL: mongodb://utpost:utpost@localhost:27017/utpost?authSource=admin
+    steps:
+      - name: Hämta koden
+        uses: actions/checkout@v4
+
+      - name: Installera Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Installera paket
+        run: npm ci
+
+      # Databaserna är tomma när jobbet startar. Utan de här två stegen blir testerna röda.
+      - name: Seed av Postgres
+        run: npm run seed
+
+      - name: Migrera turloggarna till MongoDB
+        run: npm run migrate:logs
+
+      - name: Integrationstester
+        run: npm run test:api
+
   image:
     # Bygger Docker-imagerna för api och client. På en PR byggs de bara, för att visa att
     # Dockerfilerna går igenom. På main byggs de och publiceras i GHCR med taggen sha-<7 tecken>.
