@@ -8,6 +8,7 @@
     "start": "node src/index.js",
     "seed": "node src/db/seed.js",
     "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run",
     "mongo:smoke": "node src/db/mongo-smoke.js",
     "migrate:logs": "node src/db/migrate-logs.js"
   },
@@ -17,7 +18,7 @@
     "dataloader": "^2.2.3",
     "drizzle-orm": "^0.36.4",
     "express": "^4.21.2",
-    "graphql": "^16.15.0",
+    "graphql": "^17.1.0",
     "graphql-yoga": "^5.24.6",
     "jsonwebtoken": "^9.0.2",
     "mongodb": "^6.22.0",
@@ -29,6 +30,7 @@
     "@types/jsonwebtoken": "^9.0.10",
     "@types/node": "^22.20.4",
     "@types/pg": "^8.23.1",
-    "typescript": "~6.0.0"
+    "typescript": "~6.0.0",
+    "vitest": "^3.2.7"
   }
 }
