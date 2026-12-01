@@ -12,8 +12,19 @@ import { mongo, toursCollection } from './mongo.js';
 
 const run = async () => {
   const started = Date.now();
-  const tours = (await pool.query('select * from tours order by id')).rows;
-  const logs = (await pool.query('select * from tour_logs order by tour_id, recorded_at')).rows;
+  // Tidskolumnerna är timestamp utan tidszon. Node läser dem i datorns tidszon, så på en dator
+  // i Sverige blev tiderna en timme fel. "at time zone 'UTC'" läser dem som UTC, som API:et i Docker gör.
+  const tours = (
+    await pool.query(
+      "select *, started_at at time zone 'UTC' as started_at from tours order by id",
+    )
+  ).rows;
+  const logs = (
+    await pool.query(
+      `select tour_id, recorded_at at time zone 'UTC' as recorded_at, lat, lon, elevation_m, heart_rate, note
+       from tour_logs order by tour_id, recorded_at`,
+    )
+  ).rows;
   if (tours.length === 0) throw new Error('Det finns inga turer i Postgres. Kör npm run seed först.');
 
   // Två frågor mot Postgres totalt. Mätpunkterna grupperas per tur här i stället för en fråga per tur.
