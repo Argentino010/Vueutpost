@@ -9,19 +9,20 @@ Jag gör Utpost ensam i mitt eget repo, [Argentino010/Vueutpost](https://github.
 | Kursmål | Post i vecka | Var det syns i mitt arbete | Siktar på VG |
 |---|---|---|---|
 | Cloud 1 – hostinglösningar | 44 | Inte gjort än (M6) | – |
-| Cloud 2 – Serverless Framework | 45 | Inte gjort än | – |
+| Cloud 2 – Serverless Framework | 45 | Inte gjort än (M7) | – |
 | Cloud 3 – CI | 39 | [PR #24](https://github.com/Argentino010/Vueutpost/pull/24), [PR #26](https://github.com/Argentino010/Vueutpost/pull/26), [`ci.yml`](../.github/workflows/ci.yml), [`pipeline.md`](pipeline.md) | – |
 | Cloud 4 – Docker | 41 | [PR #41](https://github.com/Argentino010/Vueutpost/pull/41), [PR #46](https://github.com/Argentino010/Vueutpost/pull/46), [`compose.yaml`](../compose.yaml) | – |
-| Cloud 5 | 40 | [PR #34](https://github.com/Argentino010/Vueutpost/pull/34), [PR #36](https://github.com/Argentino010/Vueutpost/pull/36), [`testing.md`](testing.md) | – |
-| Cloud 6 | 40 | [PR #22](https://github.com/Argentino010/Vueutpost/pull/22), rulesetet i [`pipeline.md`](pipeline.md#ruleset-på-main), [PR-mallen](../.github/pull_request_template.md) | – |
+| Cloud 5 – kvalitetssäkring | 40 | [PR #22](https://github.com/Argentino010/Vueutpost/pull/22), [PR-mallen](../.github/pull_request_template.md), rulesetet i [`pipeline.md`](pipeline.md#ruleset-på-main), [PR #34](https://github.com/Argentino010/Vueutpost/pull/34) | – |
+| Cloud 6 – teststrategier | 40, 43 | [PR #36](https://github.com/Argentino010/Vueutpost/pull/36), [PR #54](https://github.com/Argentino010/Vueutpost/pull/54), [PR #55](https://github.com/Argentino010/Vueutpost/pull/55), [`testing.md`](testing.md) | – |
 | Fullstack 1 – NoSQL | 41 | [PR #39](https://github.com/Argentino010/Vueutpost/pull/39), [PR #40](https://github.com/Argentino010/Vueutpost/pull/40), [`databas.md`](decisions/databas.md) | – |
-| Fullstack 2 – GraphQL | 42 | [PR #43](https://github.com/Argentino010/Vueutpost/pull/43), [PR #44](https://github.com/Argentino010/Vueutpost/pull/44), [`api-stil.md`](decisions/api-stil.md) | – |
+| Fullstack 2 – GraphQL | 42, 43 | [PR #43](https://github.com/Argentino010/Vueutpost/pull/43), [PR #44](https://github.com/Argentino010/Vueutpost/pull/44), [PR #51](https://github.com/Argentino010/Vueutpost/pull/51), [PR #53](https://github.com/Argentino010/Vueutpost/pull/53), [`api-stil.md`](decisions/api-stil.md) | – |
 | Fullstack 3 – TypeScript | 40 | [PR #30](https://github.com/Argentino010/Vueutpost/pull/30), [PR #31](https://github.com/Argentino010/Vueutpost/pull/31), [PR #35](https://github.com/Argentino010/Vueutpost/pull/35), [`shared/src/index.ts`](../shared/src/index.ts) | – |
 | Fullstack 4 – ramverket | 38 | [PR #24](https://github.com/Argentino010/Vueutpost/pull/24), [PR #25](https://github.com/Argentino010/Vueutpost/pull/25), [PR #26](https://github.com/Argentino010/Vueutpost/pull/26) | – |
 | Fullstack 5 – routing och state | 39 | [`router/index.ts`](../client/src/router/index.ts), [PR #32](https://github.com/Argentino010/Vueutpost/pull/32), [`stores/session.ts`](../client/src/stores/session.ts) | – |
-| Fullstack 6 och 7 | 48 | Inte gjort än | – |
+| Fullstack 6 – rendering och prestanda | 48 | Inte gjort än (M10) | – |
+| Fullstack 7 – struktur och skalbarhet | 48 | Inte gjort än (M10) | – |
 | Fullstack 8 – OWASP | 46 | Inte gjort än (M8) | – |
-| Fullstack 9 – headless CMS | 47 | Inte gjort än | – |
+| Fullstack 9 – headless CMS | 47 | Inte gjort än (M9) | – |
 | Fullstack 19 – argumentera för val | 49 | Påbörjad: [`databas.md`](decisions/databas.md) och [`api-stil.md`](decisions/api-stil.md). Säkerheten saknas | Inte bestämt |
 
 ---
@@ -76,23 +77,23 @@ Nej.
 
 ## Vecka 40 – TypeScript och kvalitetssäkring
 
-**Kursmål:** Fullstack 3 (TypeScript) · Cloud 5 · Cloud 6
+**Kursmål:** Fullstack 3 (TypeScript) · Cloud 5 (kvalitetssäkring) · Cloud 6 (teststrategier)
 
 ### Vad jag förstått
 
 Fullstack 3: TypeScript kollar typerna innan koden körs, så fel som annars hade synts först hos användaren stoppas i CI. Det som gjorde mest skillnad var att lägga typerna för API:et i ett eget paket, `shared/`, som både klienten och API:et använder. Byter API:et namn på ett fält slutar klienten att kompilera. Jag lärde mig också att `null` måste skrivas ut i typen. När jag gjorde det såg jag att höjdmetrarna räknades fel när en mätpunkt saknade höjd. Jag använder inga `enum`, eftersom att Node bara kan ta bort typerna och inte översätta dem. Därför `'lätt' | 'medel' | 'svår'`.
 
-Cloud 5: Tester är till för att ett fel inte ska komma tillbaka utan att någon märker det. Ett test ska kolla det användaren ser, inte att Vue fungerar. Vid en buggfix skriver jag testet först och committar det innan fixen. Då syns det i CI att testet var rött, och att det faktiskt fångar buggen. Jag har inget krav på procent täckning, eftersom att man kan nå en hög siffra med tester som inte kollar något.
+Cloud 5: Kvalitetssäkring är mer än tester. Allt arbete går via en kort branch och en PR till `main` (GitHub Flow). Git Flow hade varit onödigt, eftersom att jag är ensam och inte släpper flera versioner samtidigt. Jag kan inte godkänna mina egna PR:er, så kodgranskningen gör jag själv med checklistan i PR-mallen, och jag läser hela diffen innan merge. CI kör lint, formatering, typer, tester och bygge på varje PR, och rulesetet gör att en röd check stoppar mergen, även för mig. I M0 kryssade jag i "Merge without waiting" för att komma förbi reglerna. Sen M1 går det inte längre, och det är bättre så. Vid en buggfix skriver jag testet först och committar det innan fixen. Då syns det i CI att testet var rött.
 
-Cloud 6: Allt arbete går via en kort branch och en PR till `main` (GitHub Flow). Git Flow hade varit onödigt, eftersom att jag är ensam och inte släpper flera versioner samtidigt. Jag kan inte godkänna mina egna PR:er, så jag använder checklistan i PR-mallen och läser hela diffen innan merge. I M0 kryssade jag i "Merge without waiting" för att komma förbi reglerna. Sen M1 går det inte längre, och det är bättre så.
+Cloud 6: Tester är till för att ett fel inte ska komma tillbaka utan att någon märker det. Jag testar på olika nivåer: enhetstester för ren logik, komponenttester för vyerna och typkontroll för kontraktet mellan klienten och API:et. Ett test ska kolla det användaren ser, inte att Vue fungerar. Jag har inget krav på procent täckning, eftersom att man kan nå en hög siffra med tester som inte kollar något.
 
 ### Var det syns i mitt arbete
 
 Fullstack 3: [`shared/src/index.ts`](../shared/src/index.ts) och [PR #30](https://github.com/Argentino010/Vueutpost/pull/30) och [PR #31](https://github.com/Argentino010/Vueutpost/pull/31). [PR #35](https://github.com/Argentino010/Vueutpost/pull/35) visar en PR som blev röd av ett typfel: `t.guide` kan vara `null`.
 
-Cloud 5: [PR #34](https://github.com/Argentino010/Vueutpost/pull/34) med exakt två commits, först testet för skuld #21 (rött i CI) och sen fixen. [PR #36](https://github.com/Argentino010/Vueutpost/pull/36) med enhetstester och komponenttester, och beslutet i [`testing.md`](testing.md).
+Cloud 5: [PR #22](https://github.com/Argentino010/Vueutpost/pull/22) med [PR-mallen](../.github/pull_request_template.md), CODEOWNERS och branchstrategin i README. Rulesetet står i [`pipeline.md`](pipeline.md#ruleset-på-main). [PR #34](https://github.com/Argentino010/Vueutpost/pull/34) med exakt två commits, först testet för skuld #21 (rött i CI) och sen fixen.
 
-Cloud 6: [PR #22](https://github.com/Argentino010/Vueutpost/pull/22) med [PR-mallen](../.github/pull_request_template.md), CODEOWNERS och branchstrategin i README. Rulesetet står i [`pipeline.md`](pipeline.md#ruleset-på-main).
+Cloud 6: [PR #36](https://github.com/Argentino010/Vueutpost/pull/36) med enhetstester och komponenttester, och beslutet om nivåerna i [`testing.md`](testing.md).
 
 ### Kvar att förstå
 
@@ -152,21 +153,25 @@ Nej.
 
 ---
 
-## Vecka 43 – GraphQL i klienten
+## Vecka 43 – Typad end-to-end och tester i pipelinen
 
-**Kursmål:** Fri post
+**Kursmål:** Cloud 6 (teststrategier) · Fullstack 2 (GraphQL)
 
 ### Vad jag förstått
 
-GraphQL svarar 200 även när frågan går fel, och felet ligger i `errors` i svaret. Därför kollar min `gql()` alltid `errors` och inte bara `res.ok`. Typen för svaret skriver jag för hand, och ingenting kollar att den stämmer med frågan. Ett stavfel märks först när frågan körs. Klienten anropar nu `/graphql` och `/api` utan adress, och nginx eller Vite skickar vidare till API:et. Då behöver API:ets port inte vara öppen.
+Cloud 6: Mina tester ligger på två nivåer, och de kollar olika saker. Klientens tester mockar `useQuery`, så de visar att vyn visar det den får, men de ser aldrig API:et. När jag kopplade bort DataLoader för användarna gick turlistan från 4 till 53 databasfrågor, och klientens tester var fortfarande gröna. Det var bara integrationstestet mot riktig Postgres och MongoDB som blev rött. Integrationstesterna körs i ett eget jobb i pipelinen, Integration, som får egna databaser. De är tomma varje gång, därför är seed och migrering steg i jobbet. Där heter databasen `localhost:5432` och inte `postgres:5432`, eftersom att kommandona körs direkt på maskinen och inte i ett compose-nätverk. Integrationstestet hittade också ett fel som en mock aldrig hade sett: `UNAUTHENTICATED` blev `INTERNAL_SERVER_ERROR`, eftersom att API:et och klienten hade olika versioner av paketet `graphql`.
+
+Fullstack 2: N+1 betyder en databasfråga per rad i listan. DataLoader samlar ihop alla `.load(id)` och gör en fråga för hela listan, så `Turer` gick från 132 till 4 frågor. Batchfunktionen måste svara i samma ordning och med lika många svar som id:n, annars kan en tur tyst få fel användare. Därför lägger jag raderna i en Map först. Loaders skapas för varje anrop, annars delar alla användare samma cache. GraphQL svarar 200 även när frågan är fel, och felet ligger i `errors`. I klienten bytte jag `gql()` mot urql, som har en cache, så samma fråga skickas inte igen när man går tillbaka till en vy. Codegen gör typerna från schemat, så om ett fält tas bort stoppar `npm run typecheck`.
 
 ### Var det syns i mitt arbete
 
-[`graphql.ts`](../client/src/graphql.ts) och [`HomeView.vue`](../client/src/views/HomeView.vue) med tester i [PR #44](https://github.com/Argentino010/Vueutpost/pull/44), och [`nginx.conf`](../client/nginx.conf) i [PR #46](https://github.com/Argentino010/Vueutpost/pull/46).
+Cloud 6: Sex integrationstester i [`server.test.js`](../api/src/graphql/server.test.js) ([PR #54](https://github.com/Argentino010/Vueutpost/pull/54)), varav ett regressionstest för N+1 och ett för inloggningskravet. Jobbet Integration i [`ci.yml`](../.github/workflows/ci.yml) ([PR #55](https://github.com/Argentino010/Vueutpost/pull/55)), grönt på [main](https://github.com/Argentino010/Vueutpost/actions/runs/46767952815) och required i rulesetet. Nivåerna och tiderna står i [`testing.md`](testing.md) och [`pipeline.md`](pipeline.md).
+
+Fullstack 2: [`loaders.js`](../api/src/graphql/loaders.js) och `extensions.databasfragor` i [PR #51](https://github.com/Argentino010/Vueutpost/pull/51), mätpunkterna i MongoDB med [`migrate-logs.js`](../api/src/db/migrate-logs.js) i [PR #52](https://github.com/Argentino010/Vueutpost/pull/52), och urql och codegen i [PR #53](https://github.com/Argentino010/Vueutpost/pull/53). Före och efter står i [README](../README.md#mätning-föreefter-m5). När migreringen kördes på min dator blev tiderna en timme fel, eftersom att kolumnen saknar tidszon. Nu läses de som UTC.
 
 ### Kvar att förstå
 
-Hur codegen gör typerna från schemat (M5).
+Hur man sätter ett tak på hur dyr en GraphQL-fråga får vara, och hur REST-routerna ska testas när säkerhetshålen lagas (M8).
 
 ### Siktar på VG
 
