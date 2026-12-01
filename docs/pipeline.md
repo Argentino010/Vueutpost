@@ -1,9 +1,12 @@
 # Pipeline
 
-Ingen kod kommer in i `main` utan att en maskin har kört lint, formatkontroll, typkontroll, tester och bygge, och byggt Docker-imagerna. Workflowen ligger i [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) och har två jobb:
+Ingen kod kommer in i `main` utan att en maskin har kört lint, formatkontroll, typkontroll, tester och bygge, kört integrationstesterna mot riktiga databaser och byggt Docker-imagerna. Workflowen ligger i [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) och har tre jobb:
 
 - **Kontroll:** lint, formatering, typkontroll, tester och bygge av klienten. Uppgifterna kallar det här "Kvalitet" och "Bygg". Hos mig är de ett jobb, eftersom rulesetet sedan M1 kräver checken `Kontroll` och jobbet bara tar runt 30 sekunder.
+- **Integration** (sedan M5): startar Postgres och MongoDB som services, kör `npm run seed` och `npm run migrate:logs` och sedan integrationstesterna i `api/` (`npm run test:api`). Det körs parallellt med Kontroll.
 - **Image** (sedan M4): bygger imagerna för `api` och `client`. Det startar bara när Kontroll är grön (`needs: [kontroll]`).
+
+Uppgifterna räknar fyra jobb: Kvalitet, Bygg, Integration och Image. Hos mig är Kvalitet och Bygg samma jobb, Kontroll, så det blir tre.
 
 Workflowen körs:
 
@@ -17,6 +20,11 @@ flowchart TD
     A[Commit på en egen branch] --> B[Push till GitHub]
     B --> C[Öppna PR mot main]
     C --> D[Jobbet Kontroll]
+    C --> IN[Jobbet Integration: Postgres och MongoDB som services]
+    IN --> IN1[npm ci, npm run seed, npm run migrate:logs]
+    IN1 --> IN2[npm run test:api]
+    IN2 --> INJ{Integration grön?}
+    INJ -- Nej --> K
     D --> E[npm ci]
     E --> F[npm run lint]
     F --> G[npm run format:check]
@@ -30,9 +38,10 @@ flowchart TD
     IM --> IJ{Image grön?}
     IJ -- Nej --> K
     IJ -- Ja --> L{Branchen uppdaterad mot main?}
+    INJ -- Ja --> L
     L -- Nej --> M[Uppdatera branchen] --> D
     L -- Ja --> N[Merge till main]
-    N --> O[Kontroll körs igen på main]
+    N --> O[Kontroll och Integration körs igen på main]
     O --> P[Image bygger och publicerar i GHCR, taggad sha-7 tecken]
     P --> Q[Grön main: klart att tagga]
 ```
@@ -44,10 +53,13 @@ flowchart TD
 | Installera paket | `npm ci` | Att `package-lock.json` stämmer med `package.json`. `npm ci` installerar exakt de versioner som står i lockfilen, så CI kör samma sak som jag har lokalt. `npm install` kan välja nyare versioner. |
 | Lint | `npm run lint` | Fel i koden som inte syns förrän den körs: oanvända variabler, odefinierade namn och felaktig Vue-mallsyntax (ESLint med `eslint-plugin-vue`). |
 | Formatering | `npm run format:check` | Kod som inte följer Prettier-reglerna. Då slipper diffarna i PR:er bestå av mellanslag och citattecken. CI kontrollerar bara och ändrar aldrig (`--check`, inte `--write`). |
-| Typkontroll | `npm run typecheck` | Att klienten och API:et följer kontraktet i `shared/` (vue-tsc och `tsc --noEmit`). Sedan M2. |
+| Typkontroll | `npm run typecheck` | Att klienten och API:et följer kontraktet i `shared/` (vue-tsc och `tsc --noEmit`). Sedan M2. Sedan M5 körs codegen först, så en fråga i en vy som ber om ett fält som inte finns i GraphQL-schemat stoppar här. |
 | Tester | `npm test` | Att vyerna och logiken fungerar (Vitest med jsdom och Testing Library). Se [testing.md](testing.md). |
 | Bygge | `npm run build` | Att Vite kan bygga klienten: trasiga importer, filer som saknas och syntaxfel som lint missar. |
 
+| Integration: databaser | `services:` med `postgres:16` och `mongo:8.2` | Jobbet väntar på healthcheckarna. Databaserna nås på `localhost:5432` och `localhost:27017`, inte på tjänstnamnen som i compose och inte på 5433 som lokalt. |
+| Integration: seed och migrering | `npm run seed` och `npm run migrate:logs` | Databaserna är tomma när jobbet startar. Migreringen avslutas med en felkod om antalet dokument eller mätpunkter inte stämmer. |
+| Integration: tester | `npm run test:api` | Att GraphQL-API:et svarar rätt mot riktiga databaser, att `createTour` kräver inloggning och att N+1 inte kommer tillbaka (`extensions.databasfragor`). Se [testing.md](testing.md). |
 | Image: api | `docker/build-push-action` med `api/Dockerfile` | Att API-imagen går att bygga från ett rent klon: att lockfilen stämmer, att `shared/` kommer med och att `.dockerignore` inte tar bort något som behövs. |
 | Image: client | `docker/build-push-action` med `client/Dockerfile` | Att multi-stage-bygget fungerar och att `nginx.conf` kommer med. |
 
@@ -98,7 +110,7 @@ Rulesetet heter "Skydda main" och ställs in under Settings → Rules → Rulese
 | Gäller | Default branch (`main`) | |
 | Require a pull request before merging | På | Ingen kan pusha direkt till `main`. |
 | Required approvals | 0 | Se nedan. |
-| Require status checks to pass | På, checks: `Kontroll` och `Image` (sedan M4) | Namnet är jobbets `name:` i workflowen. Stämmer det inte väntar PR:en för evigt på "Expected". |
+| Require status checks to pass | På, checks: `Kontroll`, `Image` (sedan M4) och `Integration` (sedan M5) | Namnet är jobbets `name:` i workflowen. Stämmer det inte väntar PR:en för evigt på "Expected". |
 | Require branches to be up to date | På | En PR testas mot den senaste `main`, inte mot en gammal. |
 | Block force pushes | På | Historiken på `main` kan inte skrivas om. |
 | Restrict deletions | På | `main` kan inte raderas. |
