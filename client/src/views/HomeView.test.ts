@@ -1,14 +1,22 @@
 import { describe, expect, it, vi } from 'vitest'
+import { ref } from 'vue'
 import { screen } from '@testing-library/vue'
-import { gql } from '../graphql'
-import HomeView, { type HomeData } from './HomeView.vue'
+import { useQuery } from '@urql/vue'
+import HomeView from './HomeView.vue'
+import type { HomeQuery } from '../gql/graphql'
 import { renderPage } from '../test/render'
 
-// Som de andra vyerna: vi mockar vår egen modul (graphql.ts), inte fetch.
-vi.mock('../graphql', () => ({ gql: vi.fn() }))
-const mockedGql = vi.mocked(gql)
+// Sedan M5 är gränsen mot nätverket useQuery från urql. Den mockas och svarar med färdiga refs,
+// så testet når aldrig nätverket. Typen HomeQuery är den som codegen genererade ur frågan.
+vi.mock('@urql/vue', () => ({ useQuery: vi.fn() }))
+const mockedUseQuery = vi.mocked(useQuery)
 
-const home: HomeData = {
+const answer = (data: HomeQuery | undefined, error?: Error) =>
+  ({ data: ref(data), fetching: ref(false), error: ref(error) }) as unknown as ReturnType<
+    typeof useQuery
+  >
+
+const home: HomeQuery = {
   guides: [
     {
       slug: 'bjornleden',
@@ -25,19 +33,21 @@ const home: HomeData = {
 }
 
 describe('HomeView', () => {
-  it('visar hela startsidan från ett enda GraphQL-anrop', async () => {
-    mockedGql.mockResolvedValue(home)
+  it('visar hela startsidan från en enda GraphQL-fråga', async () => {
+    mockedUseQuery.mockReturnValue(answer(home))
     await renderPage(HomeView)
 
     expect(await screen.findByText('2 guider i 2 landskap.')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Kvällstur' })).toHaveAttribute('href', '/turer/7')
     expect(screen.getByText('8.4 km')).toBeInTheDocument()
     expect(screen.getByText('Skåne · lätt · 4.5 km')).toBeInTheDocument()
-    expect(mockedGql).toHaveBeenCalledTimes(1)
+    expect(mockedUseQuery).toHaveBeenCalledTimes(1)
   })
 
   it('visar felet när GraphQL svarar med errors', async () => {
-    mockedGql.mockRejectedValue(new Error('Cannot query field "titel" on type "Guide".'))
+    mockedUseQuery.mockReturnValue(
+      answer(undefined, new Error('[GraphQL] Cannot query field "titel" on type "Guide".')),
+    )
     await renderPage(HomeView)
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Cannot query field "titel"')

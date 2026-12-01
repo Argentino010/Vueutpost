@@ -12,16 +12,21 @@
     "lint": "eslint .",
     "format": "prettier --write src/",
     "format:check": "prettier --check src/",
-    "typecheck": "vue-tsc --noEmit -p tsconfig.json"
+    "typecheck": "vue-tsc --noEmit -p tsconfig.json",
+    "codegen": "graphql-codegen --config codegen.ts"
   },
   "dependencies": {
+    "@urql/vue": "^2.1.1",
     "@utpost/shared": "*",
+    "graphql": "^17.1.0",
     "pinia": "^4.1.0",
     "vue": "^3.5.40",
     "vue-router": "^5.2.0"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@graphql-codegen/cli": "^8.0.0",
+    "@graphql-codegen/client-preset": "^7.0.1",
     "@testing-library/jest-dom": "^7.0.1",
     "@testing-library/user-event": "^14.6.13",
     "@testing-library/vue": "^8.1.0",

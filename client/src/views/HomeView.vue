@@ -1,12 +1,13 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
-import { gql } from '../graphql'
+import { useQuery } from '@urql/vue'
+import { graphql } from '../gql'
 import { km } from '../lib/format'
 
 // Startsidan i React-appen (web/src/pages/Home.jsx) gör fem REST-anrop och använder bara
 // en liten del av svaren (skuld #12 och #14). Här hämtas samma innehåll med en enda fråga,
-// som bara ber om fälten mallen nedan visar.
-const HOME_QUERY = /* GraphQL */ `
+// som bara ber om fälten mallen nedan visar. Typen för svaret genereras av codegen (src/gql/),
+// och urqls cache gör att frågan inte skickas igen när man kommer tillbaka till startsidan.
+const HomeDocument = graphql(/* GraphQL */ `
   query Home {
     guides {
       slug
@@ -27,39 +28,17 @@ const HOME_QUERY = /* GraphQL */ `
       distanceM
     }
   }
-`
+`)
 
-interface GuideSummary {
-  slug: string
-  title: string
-  region: string
-  difficulty: string
-  lengthKm: number
-}
-
-export interface HomeData {
-  guides: GuideSummary[]
-  popularGuides: Pick<GuideSummary, 'slug' | 'title' | 'region'>[]
-  regions: string[]
-  tours: { id: string; title: string; distanceM: number }[]
-}
-
-const data = ref<HomeData | null>(null)
-const error = ref<string | null>(null)
-
-onMounted(async () => {
-  try {
-    data.value = await gql<HomeData>(HOME_QUERY)
-  } catch (err) {
-    error.value = err instanceof Error ? err.message : String(err)
-  }
-})
+const { data, fetching, error } = useQuery({ query: HomeDocument })
 </script>
 
 <template>
-  <p v-if="error" class="error" role="alert">Kunde inte hämta startsidan: {{ error }}</p>
-  <p v-else-if="!data">Laddar...</p>
-  <div v-else class="home">
+  <p v-if="fetching">Laddar...</p>
+  <p v-else-if="error" class="error" role="alert">
+    Kunde inte hämta startsidan: {{ error.message }}
+  </p>
+  <div v-else-if="data" class="home">
     <section class="hero">
       <h1>Hitta din nästa tur</h1>
       <p>{{ data.guides.length }} guider i {{ data.regions.length }} landskap.</p>

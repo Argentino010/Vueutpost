@@ -91,12 +91,47 @@ Verifierat: alla turer och mätpunkter finns i MongoDB.
 
 Svaret på `TurerMedLoggar` är detsamma som när mätpunkterna lästes från Postgres. Det kostar fortfarande 5 databasfrågor, varav en mot MongoDB.
 
+### urql och dokumentcachen
+
+Klienten använder urql (`client/src/urql.ts`) med `cacheExchange` i stället för `gql()` från M4. I nätverksfliken gick jag startsidan → Turer → startsidan → Turer. Det blev **ett** `POST /graphql` per fråga (`Home` och `Turer`), alltså två totalt. När jag gick tillbaka till en vy svarade cachen, och inget nytt anrop skickades. API-loggen visade också bara en rad per fråga. En omladdning av sidan tömmer cachen.
+
+### Codegen stoppar ett borttaget fält
+
+`npm run typecheck` kör `npm run codegen` först, och typerna i `client/src/gql/` genereras ur `api/src/graphql/schema.js`. Jag provade på en branch som jag sedan slängde: tog bort `distanceM` ur typen `Tour` i schemat och körde `npm run typecheck`.
+
+```
+✖ Generate [FAILED: GraphQL Document Validation failed with 2 errors;
+  Error 0: Cannot query field "distanceM" on type "Tour".
+```
+
+Tar jag i stället bort `distanceM` ur frågan i `ToursView.vue` men låter mallen vara kvar, stoppar vue-tsc:
+
+```
+src/views/ToursView.vue(53,23): error TS2339: Property 'distanceM' does not exist on type '{ id: string; title: string; user: { displayName: string; } | null; ... }'.
+```
+
+### Vyerna via useQuery
+
+| Vy | Fråga | Test |
+|---|---|---|
+| Startsidan (`HomeView.vue`) | `Home` | `HomeView.test.ts`, två tester som mockar `@urql/vue` |
+| Turlistan (`ToursView.vue`) | `Turer` | `ToursView.test.ts`, två tester som mockar `@urql/vue` |
+
+Testdatan har typerna `HomeQuery` och `TurerQuery` som codegen genererade, så testerna stoppas också om frågan ändras. Sista raderna ur `npm test`:
+
+```
+ Test Files  9 passed (9)
+      Tests  23 passed (23)
+```
+
+Det var 25 tester efter M4. De två testerna för `gql()` togs bort med filen.
+
 ## Struktur
 
 - `shared/` – paketet `@utpost/shared` med typerna för API-kontraktet (Guide, Tour, TourLog, User, ApiError). Både `api/` och `client/` importerar dem
 - `api/` – Express + Postgres (Drizzle) och MongoDB (`src/db/mongo.js`). REST under `/api` och GraphQL på `/graphql` (`src/graphql/`). `routes/guides.ts` är i TypeScript, resten är JavaScript än så länge
 - `web/` – den gamla React-appen. Vyerna flyttas över till `client/` en i taget
-- `client/` – den nya klienten i Vue 3 + Vue Router (port 3001). Allt är i TypeScript. Startsidan (`/`, via GraphQL), Guider (`/guider`), Turer (`/turer`), en tur (`/turer/:id`) och inloggningen (`/logga-in`) är flyttade
+- `client/` – den nya klienten i Vue 3 + Vue Router (port 3001). Allt är i TypeScript. Startsidan (`/`) och Turer (`/turer`) hämtar via GraphQL med urql och genererade typer (`src/gql/`, se `codegen.ts`). Guider (`/guider`), en tur (`/turer/:id`) och inloggningen (`/logga-in`) är flyttade
 - `compose.yaml`, `api/Dockerfile`, `client/Dockerfile` och `client/nginx.conf` – hela systemet i Docker
 - `docs/decisions/` – beslutsdokument, till exempel [databasvalet](docs/decisions/databas.md) och [API-stilen](docs/decisions/api-stil.md)
 
