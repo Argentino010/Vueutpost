@@ -1,12 +1,14 @@
 # Pipeline
 
-Ingen kod kommer in i `main` utan att en maskin har kört lint, formatkontroll, typkontroll, tester och bygge, kört integrationstesterna mot riktiga databaser och byggt Docker-imagerna. Workflowen ligger i [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) och har tre jobb:
+Ingen kod kommer in i `main` utan att en maskin har kört lint, formatkontroll, typkontroll, tester och bygge, kört integrationstesterna mot riktiga databaser och byggt Docker-imagerna. Workflowen ligger i [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) och har fyra jobb:
 
 - **Kontroll:** lint, formatering, typkontroll, tester och bygge av klienten. Uppgifterna kallar det här "Kvalitet" och "Bygg". Hos mig är de ett jobb, eftersom rulesetet sedan M1 kräver checken `Kontroll` och jobbet bara tar runt 30 sekunder.
 - **Integration** (sedan M5): startar Postgres och MongoDB som services, kör `npm run seed` och `npm run migrate:logs` och sedan integrationstesterna i `api/` (`npm run test:api`). Det körs parallellt med Kontroll.
 - **Image** (sedan M4): bygger imagerna för `api` och `client`. Det startar bara när Kontroll är grön (`needs: [kontroll]`).
 
-Uppgifterna räknar fyra jobb: Kvalitet, Bygg, Integration och Image. Hos mig är Kvalitet och Bygg samma jobb, Kontroll, så det blir tre.
+- **Deploy → Azure staging** (sedan M6): kör de nya imagerna i Azure. Det körs bara på `main`, när både Image och Integration är gröna (`needs: [image, integration]`).
+
+Uppgifterna räknar fem jobb: Kvalitet, Bygg, Integration, Image och Deploy. Hos mig är Kvalitet och Bygg samma jobb, Kontroll, så det blir fyra.
 
 Workflowen körs:
 
@@ -43,7 +45,12 @@ flowchart TD
     L -- Ja --> N[Merge till main]
     N --> O[Kontroll och Integration körs igen på main]
     O --> P[Image bygger och publicerar i GHCR, taggad sha-7 tecken]
-    P --> Q[Grön main: klart att tagga]
+    P --> DE[Jobbet Deploy: logga in med OIDC, byt image på api och client]
+    O --> DE
+    DE --> W{Svarar /api/health med den nya shan?}
+    W -- Nej, efter 5 minuter --> RED[Deploy röd: main är rätt men staging är inte uppdaterad]
+    W -- Ja --> RT[Röktest av /graphql]
+    RT --> Q[Grön main: klart att tagga]
 ```
 
 ## Vad varje steg fångar
@@ -62,6 +69,9 @@ flowchart TD
 | Integration: tester | `npm run test:api` | Att GraphQL-API:et svarar rätt mot riktiga databaser, att `createTour` kräver inloggning och att N+1 inte kommer tillbaka (`extensions.databasfragor`). Se [testing.md](testing.md). |
 | Image: api | `docker/build-push-action` med `api/Dockerfile` | Att API-imagen går att bygga från ett rent klon: att lockfilen stämmer, att `shared/` kommer med och att `.dockerignore` inte tar bort något som behövs. |
 | Image: client | `docker/build-push-action` med `client/Dockerfile` | Att multi-stage-bygget fungerar och att `nginx.conf.template` kommer med. |
+| Deploy: byt image | `az containerapp update` två gånger, för `api` och `client` | Att Azure kan hämta och starta imagerna. Det bygger inget, det kör det som Image publicerade. |
+| Deploy: vänta | Frågar `/api/health` tills `sha` är den nya commiten och den sista revisionen är klar | En image som inte startar, eller en nginx-mall som inte går att läsa. Att kommandot ovan gick igenom betyder bara att Azure tog emot det. |
+| Deploy: röktest | En fråga mot `/graphql` genom nginx | En app som är igång men saknar data. |
 
 Stegen körs i ordning, och det billigaste kommer först. Är lint röd avbryts jobbet direkt, så man får svar så snabbt som möjligt.
 
@@ -103,6 +113,21 @@ Tiderna i GitHub Actions kommer från de tre första körningarna på `main` (ef
 
 Av Integrations 43 sekunder går 21 till att starta containrarna och vänta på healthcheckarna och 12 till `npm ci`. Seed, migrering och de sex testerna tar tillsammans runt 3 sekunder. Integration körs parallellt med Kontroll, så hela körningen blir inte längre än det långsammaste jobbet.
 
+### `npm ci` före och efter att `web/` togs bort (M6)
+
+Två vyer fanns bara i `web/` och flyttades först till `client/`: guidens detaljsida och Min sida. Tiden gäller steget *Installera paket* i Kontroll.
+
+| | Körningar på `main` | `npm ci` |
+|---|---|---|
+| Före (970 paket i lockfilen) | [M5](https://github.com/Argentino010/Vueutpost/actions/runs/46768562371), [PR #61](https://github.com/Argentino010/Vueutpost/actions/runs/49313979259) och [PR #62](https://github.com/Argentino010/Vueutpost/actions/runs/49317601283) | 8–10 s |
+| Efter (940 paket) | [PR #63](https://github.com/Argentino010/Vueutpost/actions/runs/49318206736) | 9 s |
+
+Det blev alltså inte snabbare. 30 paket av 970 är för lite för att synas, och tiden skiljer sig mer än så mellan två körningar av samma kod. Vinsten är i stället att det bara finns en klient att testa, uppdatera och driftsätta.
+
+### Jobbet Deploy (M6)
+
+[Första körningen på `main`](https://github.com/Argentino010/Vueutpost/actions/runs/49324275770) tog **89 s**: 7 s för inloggningen, 45 s för att byta image och 34 s för att vänta på rätt sha. På [PR #65](https://github.com/Argentino010/Vueutpost/actions/runs/49322930931) är jobbet överhoppat.
+
 `npm ci` tar längst. Om pipelinen blev för långsam skulle jag först dela upp jobbet i två jobb som körs parallellt (lint och format i det ena, test och bygge i det andra), eftersom inget av stegen behöver vänta på de andra. Jag skulle inte ta bort något av stegen, för vart och ett fångar något som de andra missar.
 
 ## Bevis: en PR som blockerades
@@ -128,3 +153,59 @@ Rulesetet heter "Skydda main" och ställs in under Settings → Rules → Rulese
 Sedan 2026-12-02 kräver rulesetet tre checks: `Kontroll`, `Image` och `Integration`. Integration lades till först efter att jobbet hade kört på `main`, annars hittar rulesetet inte checken och PR:erna väntar på "Expected".
 
 **Varför 0 godkännanden?** M1 kräver både minst en godkännare och att reglerna gäller admins. Jag jobbar ensam, och GitHub låter mig inte godkänna mina egna PR:er. Båda kraven går alltså inte att uppfylla samtidigt. I M0 löste jag det med ett undantag för mig som admin, men ett undantag släpper också igenom röda checks. Därför har jag valt bort godkännandet och behållit det viktigaste: ingen, inte heller jag, kan få in kod i `main` utan en PR och en grön pipeline. Granskningen gör jag själv med checklistan i PR-mallen.
+
+**Deploy är inte required.** Jobbet körs efter mergen och aldrig på en PR, så som krav hade det bara blivit överhoppat. Blir det rött är `main` ändå rätt, men staging kör den gamla versionen.
+
+## Deploy till Azure
+
+Pipelinen loggar in i Azure utan lösenord, med OIDC. GitHub signerar en kortlivad token för varje körning som säger vilket repo och vilken miljö jobbet kör i. Azure godtar den bara om den kommer från det här repot och miljön `azure-staging`. Identiteten får bara ändra i min resursgrupp, och miljön kan bara användas från `main`.
+
+Miljön har sex variabler och inga secrets. Ett id är ingen hemlighet, för ingen annan kan få GitHub att signera en token åt mitt repo.
+
+Varje deploy ger två revisioner, en för `api` och en för `client`. Den första har ny `api` men gammal `client`. Därför väntar jobbet inte bara på rätt sha i `/api/health`, utan också på att den sista revisionen är klar.
+
+### Rollback
+
+Varje image ligger kvar i GHCR med sin sha, så en rollback är samma kommando med en äldre tagg:
+
+```bash
+az containerapp update --name utpost-staging --resource-group utpost-fausto-spalvieri-rg \
+  --container-name api --image ghcr.io/argentino010/vueutpost-api:sha-<7 tecken> \
+  --revision-suffix rollback-2
+```
+
+Jag provade den 2026-12-14:
+
+| Steg | Revision | Tid tills `/api/health` visade rätt sha |
+|---|---|---|
+| Deploy av `650f65c` | `utpost-staging--sha-650f65c-api` och `utpost-staging--sha-650f65c` | 79 s (byte och väntan i jobbet) |
+| Tillbaka till `d51a672` | `utpost-staging--rollback-1` | 41 s |
+| Framåt igen till `650f65c` | `utpost-staging--framat-1` | 43 s |
+
+Jag backade bara `api`. Ska hela appen backas måste `client` bytas på samma sätt. Ett suffix går bara att använda en gång, så nästa rollback heter `rollback-2`.
+
+### Byta JWT-hemligheten
+
+```bash
+az containerapp secret set --name utpost-staging --resource-group utpost-fausto-spalvieri-rg \
+  --secrets "jwt-secret=$(openssl rand -hex 32)" --output none
+az containerapp revision restart --name utpost-staging --resource-group utpost-fausto-spalvieri-rg \
+  --revision <namnet på den aktiva revisionen>
+```
+
+Jag provade den 2026-12-14 med en token som var signerad med den dåvarande hemligheten:
+
+| Läge | Svar på `myTours` med den gamla token |
+|---|---|
+| Före bytet | Godkänd |
+| Efter `secret set`, utan omstart | Fortfarande godkänd |
+| Efter `revision restart` | Nekad med `UNAUTHENTICATED`. REST svarar `401` |
+
+Omstarten är alltså det som gör att bytet gäller. Alla som är inloggade loggas ut, och databaserna fylls på nytt.
+
+### När Deploy blir rött
+
+- **`AADSTS700213` vid inloggningen:** Azure känner inte igen jobbet. Kontrollera att jobbet har `environment: azure-staging`.
+- **Väntan tar slut efter fem minuter:** den nya revisionen startade inte. Läs loggen med `az containerapp logs show --name utpost-staging --resource-group utpost-fausto-spalvieri-rg --container api --tail 50`.
+- **Röktestet är rött men väntan grön:** appen är igång men databasen är tom. Kontrollera `SEED_ON_START`.
+- **`revision already exists`:** jobbet kördes om med samma commit. Gör en ny commit i stället för Re-run.
