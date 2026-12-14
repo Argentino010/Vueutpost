@@ -155,6 +155,29 @@ npm run build          # bygger client/ med Vite
 
 Säger `format:check` nej, kör `npm run format --workspace=client` och committa ändringen.
 
+## Konfiguration och hemligheter (M6)
+
+Samma image körs lokalt och i Azure. Det som skiljer är miljövariablerna, och alla finns listade i [`.env.example`](.env.example).
+
+**Adressen till API:et** står inte längre fast i nginx-konfigurationen. `client/nginx.conf.template` har `proxy_pass http://${API_UPSTREAM};`, och nginx-imagen fyller i värdet när containern startar:
+
+| Var | `API_UPSTREAM` | Varför |
+|---|---|---|
+| Compose | `api:4000` | Varje tjänst har ett eget namn i nätverket. I containern blir raden `proxy_pass http://api:4000;` |
+| Azure | `localhost:4000` | Containrarna i samma app delar localhost |
+
+**JWT-hemligheten** låg tidigare i koden (skuld #8). Nu läses den från `JWT_SECRET`. Den gamla finns kvar i historiken, där den lades till i första commiten och togs bort i M6:
+
+```
+$ git log --oneline -S 'utpost-super-secret'
+73c6f01 Läs JWT-hemligheten från miljön och byt värdet
+b07f62d Initial commit
+```
+
+Att ta bort den ur koden räcker alltså inte, värdet måste också bytas. En token signerad med den gamla hemligheten får `401` i staging.
+
+I Azure slumpas hemligheten av `infra/azure/skapa-staging.sh` och sparas som en secret i appen. Den skrivs aldrig ut och finns inte i repot eller i GitHub. Värdet `bara-for-lokal-utveckling` i `compose.yaml` gäller bara på den egna datorn.
+
 ## I molnet (M6)
 
 Staging: https://utpost-staging.orangerock-264b6ab4.swedencentral.azurecontainerapps.io
@@ -162,8 +185,26 @@ Staging: https://utpost-staging.orangerock-264b6ab4.swedencentral.azurecontainer
 Appen kör i Azure Container Apps med samma images som i compose. Det är en app med fyra containrar: `client`, `api`, `postgres` och `mongo`. Bara `client` går att nå utifrån.
 
 - **Vid varje merge till `main`** byter jobbet *Deploy → Azure staging* image på `api` och `client`, väntar tills `/api/health` svarar med commitens sha och testar `/graphql`. Se [docs/pipeline.md](docs/pipeline.md).
-- **Första anropet är långsamt.** Appen skalar till noll när ingen använder den och måste då starta om. Sidan kan ge ett fel under tiden.
+- **Första anropet är långsamt.** Appen skalar till noll när ingen använder den. Att starta från noll tog 29 sekunder när jag mätte, och under tiden kan sidan ge felet 502.
 - **Datan försvinner vid varje omstart.** Databaserna har ingen volym, så `api` fyller dem med ny testdata. Skriv aldrig in riktiga uppgifter eller riktiga lösenord.
+
+`/api/health` efter den första automatiska deployen. `sha` är commiten som mergades:
+
+```json
+{"ok":true,"version":"1.4.2","sha":"650f65ccddd270320a47f5adefb7b38ce12ee949","postgres":"ok","mongodb":"ok"}
+```
+
+Loggen från `api` när appen startade första gången. Den väntar på databasen och fyller den sedan:
+
+```
+boot: väntar på Postgres (3/30): connect ECONNREFUSED 127.0.0.1:5432
+boot: tom databas – seedar
+Seed klar: 12 användare, 40 guider, 200 turer, 5763 loggpunkter.
+Verifierat: alla turer och mätpunkter finns i MongoDB.
+API lyssnar på http://localhost:4000
+```
+
+Varför det blev Azure Container Apps, vad det kostar och vad som skulle skilja i produktion står i [docs/decisions/hosting.md](docs/decisions/hosting.md).
 
 Appen skapades en gång för hand med `infra/azure/skapa-staging.sh`, och pipelinen fick sin identitet med `infra/azure/identitet.sh`.
 
