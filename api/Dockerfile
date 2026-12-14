@@ -10,7 +10,6 @@ COPY package.json package-lock.json ./
 COPY shared/package.json shared/
 COPY api/package.json api/
 COPY client/package.json client/
-COPY web/package.json web/
 RUN npm ci --workspace=api --omit=dev
 
 COPY shared/ shared/

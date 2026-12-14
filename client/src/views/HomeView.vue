@@ -3,7 +3,7 @@ import { useQuery } from '@urql/vue'
 import { graphql } from '../gql'
 import { km } from '../lib/format'
 
-// Startsidan i React-appen (web/src/pages/Home.jsx) gör fem REST-anrop och använder bara
+// Startsidan i den gamla React-appen gjorde fem REST-anrop och använde bara
 // en liten del av svaren (skuld #12 och #14). Här hämtas samma innehåll med en enda fråga,
 // som bara ber om fälten mallen nedan visar. Typen för svaret genereras av codegen (src/gql/),
 // och urqls cache gör att frågan inte skickas igen när man kommer tillbaka till startsidan.

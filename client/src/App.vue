@@ -11,6 +11,6 @@ import AppHeader from './components/AppHeader.vue'
       <RouterView />
     </main>
 
-    <footer>Utpost – ny klient i Vue</footer>
+    <footer>Utpost</footer>
   </div>
 </template>

@@ -1,4 +1,4 @@
-/* Samma stil som React-appen i web/, så att vyerna ser likadana ut efter flytten. */
+/* Stilen kommer från den gamla React-appen, så att vyerna ser likadana ut som förut. */
 * {
   box-sizing: border-box;
 }

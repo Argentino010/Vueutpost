@@ -6,7 +6,7 @@
 // Kör: npm run migrate:logs   (Postgres seedad och Mongo igång)
 // Går att köra om. replaceOne med upsert på tour_id ersätter dokumentet om det redan finns,
 // och det unika indexet gör att samma tur aldrig kan få två dokument.
-// Tabellen tour_logs ligger kvar, eftersom REST-routerna och React-appen fortfarande läser den.
+// Tabellen tour_logs ligger kvar, eftersom GET /api/tours/:id fortfarande läser den.
 import { pathToFileURL } from 'node:url';
 import { pool } from './client.js';
 import { mongo, toursCollection } from './mongo.js';
