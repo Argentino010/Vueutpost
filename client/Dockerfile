@@ -22,7 +22,10 @@ RUN npm run build --workspace=client
 # node_modules och källkod. Allt från steg 1 som inte kopieras hit slängs.
 FROM nginx:1.27-alpine
 
-COPY client/nginx.conf /etc/nginx/conf.d/default.conf
+# Mallen ska ligga i templates/ och inte i conf.d/, annars byts ${API_UPSTREAM} aldrig ut.
+COPY client/nginx.conf.template /etc/nginx/templates/default.conf.template
+# Standardvärdet gör att imagen startar även utan variabeln. Compose och Azure sätter den själva.
+ENV API_UPSTREAM=api:4000
 COPY --from=build /app/client/dist /usr/share/nginx/html
 
 EXPOSE 80

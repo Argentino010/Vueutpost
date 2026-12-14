@@ -61,7 +61,7 @@ flowchart TD
 | Integration: seed och migrering | `npm run seed` och `npm run migrate:logs` | Databaserna är tomma när jobbet startar. Migreringen avslutas med en felkod om antalet dokument eller mätpunkter inte stämmer. |
 | Integration: tester | `npm run test:api` | Att GraphQL-API:et svarar rätt mot riktiga databaser, att `createTour` kräver inloggning och att N+1 inte kommer tillbaka (`extensions.databasfragor`). Se [testing.md](testing.md). |
 | Image: api | `docker/build-push-action` med `api/Dockerfile` | Att API-imagen går att bygga från ett rent klon: att lockfilen stämmer, att `shared/` kommer med och att `.dockerignore` inte tar bort något som behövs. |
-| Image: client | `docker/build-push-action` med `client/Dockerfile` | Att multi-stage-bygget fungerar och att `nginx.conf` kommer med. |
+| Image: client | `docker/build-push-action` med `client/Dockerfile` | Att multi-stage-bygget fungerar och att `nginx.conf.template` kommer med. |
 
 Stegen körs i ordning, och det billigaste kommer först. Är lint röd avbryts jobbet direkt, så man får svar så snabbt som möjligt.
 

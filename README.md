@@ -141,7 +141,7 @@ Det var 25 tester efter M4. De två testerna för `gql()` togs bort med filen.
 - `api/` – Express + Postgres (Drizzle) och MongoDB (`src/db/mongo.js`). REST under `/api` och GraphQL på `/graphql` (`src/graphql/`). `routes/guides.ts` är i TypeScript, resten är JavaScript än så länge
 - `web/` – den gamla React-appen. Vyerna flyttas över till `client/` en i taget
 - `client/` – den nya klienten i Vue 3 + Vue Router (port 3001). Allt är i TypeScript. Startsidan (`/`) och Turer (`/turer`) hämtar via GraphQL med urql och genererade typer (`src/gql/`, se `codegen.ts`). Guider (`/guider`), en tur (`/turer/:id`) och inloggningen (`/logga-in`) är flyttade
-- `compose.yaml`, `api/Dockerfile`, `client/Dockerfile` och `client/nginx.conf` – hela systemet i Docker
+- `compose.yaml`, `api/Dockerfile`, `client/Dockerfile` och `client/nginx.conf.template` – hela systemet i Docker
 - `docs/decisions/` – beslutsdokument, till exempel [databasvalet](docs/decisions/databas.md) och [API-stilen](docs/decisions/api-stil.md)
 
 ## Kommandon

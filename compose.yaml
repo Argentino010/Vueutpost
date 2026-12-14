@@ -59,6 +59,9 @@ services:
     build:
       context: .
       dockerfile: client/Dockerfile
+    environment:
+      # Dit nginx skickar /api och /graphql. I Azure är det localhost:4000.
+      API_UPSTREAM: api:4000
     # nginx lyssnar på 80 i containern.
     ports:
       - "3001:80"
