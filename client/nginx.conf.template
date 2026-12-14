@@ -1,5 +1,10 @@
 # nginx i client-imagen. Serverar de byggda filerna och skickar API-anropen vidare,
-# så att webbläsaren bara pratar med en adress (localhost:3001).
+# så att webbläsaren bara pratar med en adress.
+#
+# Filen är en mall. När containern startar kör nginx-imagen envsubst på den och skriver
+# resultatet till /etc/nginx/conf.d/default.conf. ${API_UPSTREAM} blir api:4000 i compose och
+# localhost:4000 i Azure, där api ligger i samma app. nginx egna variabler, som $uri, rörs inte
+# eftersom de inte finns som miljövariabler.
 server {
   listen 80;
   root /usr/share/nginx/html;
@@ -17,13 +22,13 @@ server {
     add_header Cache-Control "public, immutable";
   }
 
-  # Till tjänsten api inne i compose-nätverket. Inget snedstreck efter porten,
+  # Till API:et. Adressen kommer från miljön. Inget snedstreck efter adressen,
   # så att /api/health kommer fram som /api/health och inte som /health.
   location /api/ {
-    proxy_pass http://api:4000;
+    proxy_pass http://${API_UPSTREAM};
   }
 
   location /graphql {
-    proxy_pass http://api:4000;
+    proxy_pass http://${API_UPSTREAM};
   }
 }

@@ -48,6 +48,8 @@ services:
       # vanliga portar. localhost skulle peka på API-containern själv.
       DATABASE_URL: postgres://utpost:utpost@postgres:5432/utpost
       MONGO_URL: mongodb://utpost:utpost@mongo:27017/utpost?authSource=admin
+      # Tom databas vid start fylls med testdata. Finns det redan data händer ingenting.
+      SEED_ON_START: "1"
     # Ingen publicerad port. Webbläsaren når API:et via nginx i client (/api och /graphql).
     depends_on:
       postgres:
@@ -59,6 +61,9 @@ services:
     build:
       context: .
       dockerfile: client/Dockerfile
+    environment:
+      # Dit nginx skickar /api och /graphql. I Azure är det localhost:4000.
+      API_UPSTREAM: api:4000
     # nginx lyssnar på 80 i containern.
     ports:
       - "3001:80"

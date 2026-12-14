@@ -18,4 +18,11 @@ COPY api/ api/
 
 WORKDIR /app/api
 EXPOSE 4000
-CMD ["node", "src/index.js"]
+
+# Commiten som imagen byggdes av. Pipelinen skickar in den, lokalt blir det "dev".
+# Den syns i /api/health. Den ligger sist så att lagren ovanför går att återanvända.
+ARG GIT_SHA=dev
+ENV GIT_SHA=$GIT_SHA
+
+# boot.js fyller en tom databas om SEED_ON_START=1 och startar sedan index.js.
+CMD ["node", "src/boot.js"]
