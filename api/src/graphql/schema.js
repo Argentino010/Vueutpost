@@ -61,6 +61,8 @@ export const typeDefs = /* GraphQL */ `
     "Senaste turerna. limit har ett tak på 200"
     tours(limit: Int = 50): [Tour!]!
     tour(id: ID!): Tour
+    "Alla turer för den inloggade, senaste först. Kräver inloggning"
+    myTours: [Tour!]!
   }
 
   input CreateTourInput {
