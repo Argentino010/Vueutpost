@@ -7,6 +7,10 @@ const iso = (date) => new Date(date).toISOString();
 
 const MAX_TOURS = 200;
 
+const requireLogin = (user, message) => {
+  if (!user) throw new GraphQLError(message, { extensions: { code: 'UNAUTHENTICATED' } });
+};
+
 export const resolvers = {
   Query: {
     guides: async (_, args, { query }) =>
@@ -27,15 +31,16 @@ export const resolvers = {
       ).rows,
     tour: async (_, { id }, { query }) =>
       (await query('select * from tours where id = $1', [id])).rows[0] ?? null,
+    // Användaren kommer från token, aldrig från ett argument. Då går det inte att be om någon annans.
+    myTours: async (_, args, { query, user }) => {
+      requireLogin(user, 'Du måste vara inloggad för att se dina turer');
+      return (await query('select * from tours where user_id = $1 order by started_at desc', [user.id])).rows;
+    },
   },
 
   Mutation: {
     createTour: async (_, { input }, { query, user }) => {
-      if (!user) {
-        throw new GraphQLError('Du måste vara inloggad för att spara en tur', {
-          extensions: { code: 'UNAUTHENTICATED' },
-        });
-      }
+      requireLogin(user, 'Du måste vara inloggad för att spara en tur');
       // user_id kommer från token, aldrig från input. Annars kunde vem som helst spara i någon annans namn.
       const result = await query(
         `insert into tours (user_id, guide_id, title, started_at, distance_m, notes)

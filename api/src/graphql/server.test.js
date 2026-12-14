@@ -101,6 +101,27 @@ describe('GraphQL-API:et', () => {
     expect(body.data.createTour.user.displayName).toBe(user.display_name);
   });
 
+  it('skuld #10: myTours ger alla turer för den i token och inga andra', async () => {
+    const { rows } = await pool.query(
+      'select user_id, count(*)::int as n from tours group by user_id order by n desc limit 1',
+    );
+    const token = jwt.sign({ id: rows[0].user_id }, config.jwtSecret);
+    const own = await pool.query('select id from tours where user_id = $1', [rows[0].user_id]);
+
+    const body = await ask('{ myTours { id } }', { token });
+
+    expect(body.errors).toBeUndefined();
+    const ids = body.data.myTours.map((t) => Number(t.id)).sort((a, b) => a - b);
+    expect(ids).toEqual(own.rows.map((t) => t.id).sort((a, b) => a - b));
+  });
+
+  it('myTours kräver inloggning', async () => {
+    const body = await ask('{ myTours { id } }');
+
+    expect(body.data).toBeNull();
+    expect(body.errors[0].extensions.code).toBe('UNAUTHENTICATED');
+  });
+
   it('ger errors och ändå statuskod 200 för ett fält som inte finns, till exempel password_hash', async () => {
     const { status, body } = await send('{ tours(limit: 1) { user { id password_hash } } }');
 
