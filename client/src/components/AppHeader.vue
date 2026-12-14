@@ -12,7 +12,7 @@ const session = useSessionStore()
       <RouterLink to="/guider">Guider</RouterLink>
       <RouterLink to="/turer">Turer</RouterLink>
       <template v-if="session.user">
-        <span class="who">{{ session.user.display_name }}</span>
+        <RouterLink to="/profil" class="who">{{ session.user.display_name }}</RouterLink>
         <button type="button" class="link-button" @click="session.logout()">Logga ut</button>
       </template>
       <RouterLink v-else to="/logga-in">Logga in</RouterLink>

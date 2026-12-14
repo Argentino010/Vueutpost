@@ -16,11 +16,13 @@ import type { TypedDocumentNode as DocumentNode } from '@graphql-typed-document-
 type Documents = {
     "\n  query Guide($slug: String!) {\n    guide(slug: $slug) {\n      title\n      region\n      difficulty\n      lengthKm\n      bodyHtml\n    }\n  }\n": typeof types.GuideDocument,
     "\n  query Home {\n    guides {\n      slug\n      title\n      region\n      difficulty\n      lengthKm\n    }\n    popularGuides(limit: 6) {\n      slug\n      title\n      region\n    }\n    regions\n    tours(limit: 5) {\n      id\n      title\n      distanceM\n    }\n  }\n": typeof types.HomeDocument,
+    "\n  query MinaTurer {\n    myTours {\n      id\n      title\n    }\n  }\n": typeof types.MinaTurerDocument,
     "\n  query Turer {\n    tours(limit: 50) {\n      id\n      title\n      distanceM\n      user {\n        displayName\n      }\n      guide {\n        title\n      }\n      photos {\n        id\n      }\n    }\n  }\n": typeof types.TurerDocument,
 };
 const documents: Documents = {
     "\n  query Guide($slug: String!) {\n    guide(slug: $slug) {\n      title\n      region\n      difficulty\n      lengthKm\n      bodyHtml\n    }\n  }\n": types.GuideDocument,
     "\n  query Home {\n    guides {\n      slug\n      title\n      region\n      difficulty\n      lengthKm\n    }\n    popularGuides(limit: 6) {\n      slug\n      title\n      region\n    }\n    regions\n    tours(limit: 5) {\n      id\n      title\n      distanceM\n    }\n  }\n": types.HomeDocument,
+    "\n  query MinaTurer {\n    myTours {\n      id\n      title\n    }\n  }\n": types.MinaTurerDocument,
     "\n  query Turer {\n    tours(limit: 50) {\n      id\n      title\n      distanceM\n      user {\n        displayName\n      }\n      guide {\n        title\n      }\n      photos {\n        id\n      }\n    }\n  }\n": types.TurerDocument,
 };
 
@@ -46,6 +48,10 @@ export function graphql(source: "\n  query Guide($slug: String!) {\n    guide(sl
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  query Home {\n    guides {\n      slug\n      title\n      region\n      difficulty\n      lengthKm\n    }\n    popularGuides(limit: 6) {\n      slug\n      title\n      region\n    }\n    regions\n    tours(limit: 5) {\n      id\n      title\n      distanceM\n    }\n  }\n"): (typeof documents)["\n  query Home {\n    guides {\n      slug\n      title\n      region\n      difficulty\n      lengthKm\n    }\n    popularGuides(limit: 6) {\n      slug\n      title\n      region\n    }\n    regions\n    tours(limit: 5) {\n      id\n      title\n      distanceM\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query MinaTurer {\n    myTours {\n      id\n      title\n    }\n  }\n"): (typeof documents)["\n  query MinaTurer {\n    myTours {\n      id\n      title\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
