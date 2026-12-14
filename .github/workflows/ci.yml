@@ -55,7 +55,7 @@ jobs:
     timeout-minutes: 10
     # Databaserna startas som services bredvid jobbet. Portarna mappas till runnern, så testerna
     # når dem på localhost:5432 och localhost:27017. Inte postgres eller mongo som i compose,
-    # och inte 5433 som lokalt. Lösenorden är samma utvecklingslösenord som i compose (skuld #8).
+    # och inte 5433 som lokalt. Lösenorden är samma utvecklingslösenord som i compose.
     services:
       postgres:
         image: postgres:16

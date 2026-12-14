@@ -1,8 +1,8 @@
 # Hela Utpost: docker compose up --build, sedan http://localhost:3001
 # Bara databaserna (och npm run dev utanför Docker): docker compose up -d postgres mongo
 #
-# Lösenorden är samma utvecklingslösenord som redan står i api/src/config.js (skuld #8).
-# De flyttas ut ur repot i M6.
+# Lösenorden här gäller bara den egna datorn. I Azure skapas egna slumpade lösenord
+# som bara finns där, som secrets.
 services:
   postgres:
     image: postgres:16
@@ -48,6 +48,7 @@ services:
       # vanliga portar. localhost skulle peka på API-containern själv.
       DATABASE_URL: postgres://utpost:utpost@postgres:5432/utpost
       MONGO_URL: mongodb://utpost:utpost@mongo:27017/utpost?authSource=admin
+      JWT_SECRET: bara-for-lokal-utveckling
       # Tom databas vid start fylls med testdata. Finns det redan data händer ingenting.
       SEED_ON_START: "1"
     # Ingen publicerad port. Webbläsaren når API:et via nginx i client (/api och /graphql).
