@@ -2,13 +2,13 @@
 
 Cloud, CI/CD och arbetsmetodik + Avancerad fullstackutveckling, v. 38–51 2026
 
-Jag gör Utpost ensam i mitt eget repo, [Argentino010/Vueutpost](https://github.com/Argentino010/Vueutpost), efter beslut av läraren den 15/11. Därför är allt arbete gjort i november, fast posterna har samma veckor och teman som kursen. Varje milstolpe har en egen tagg (`M0`, `M1` och så vidare) och PR:er som går att följa på GitHub.
+Jag gör Utpost ensam i mitt eget repo, [Argentino010/Vueutpost](https://github.com/Argentino010/Vueutpost), efter beslut av läraren den 15/11. Därför är arbetet gjort i november och december, fast posterna har samma veckor och teman som kursen. Varje milstolpe har en egen tagg (`M0`, `M1` och så vidare) och PR:er som går att följa på GitHub.
 
 ## Sammanfattning
 
 | Kursmål | Post i vecka | Var det syns i mitt arbete | Siktar på VG |
 |---|---|---|---|
-| Cloud 1 – hostinglösningar | 44 | Inte gjort än (M6) | – |
+| Cloud 1 – hostinglösningar | 44 | [PR #64](https://github.com/Argentino010/Vueutpost/pull/64), [PR #65](https://github.com/Argentino010/Vueutpost/pull/65), [`hosting.md`](decisions/hosting.md), [`infra/azure/`](../infra/azure) | – |
 | Cloud 2 – Serverless Framework | 45 | Inte gjort än (M7) | – |
 | Cloud 3 – CI | 39 | [PR #24](https://github.com/Argentino010/Vueutpost/pull/24), [PR #26](https://github.com/Argentino010/Vueutpost/pull/26), [`ci.yml`](../.github/workflows/ci.yml), [`pipeline.md`](pipeline.md) | – |
 | Cloud 4 – Docker | 41 | [PR #41](https://github.com/Argentino010/Vueutpost/pull/41), [PR #46](https://github.com/Argentino010/Vueutpost/pull/46), [`compose.yaml`](../compose.yaml) | – |
@@ -172,6 +172,32 @@ Fullstack 2: [`loaders.js`](../api/src/graphql/loaders.js) och `extensions.datab
 ### Kvar att förstå
 
 Hur man sätter ett tak på hur dyr en GraphQL-fråga får vara, och hur REST-routerna ska testas när säkerhetshålen lagas (M8).
+
+### Siktar på VG
+
+Nej.
+
+---
+
+## Vecka 44 – I molnet
+
+**Kursmål:** Cloud 1 (hostinglösningar)
+
+### Vad jag förstått
+
+Cloud 1: Azure, AWS och Google Cloud säljer ungefär samma saker, men med olika namn. Det som skiljer mest är hur mycket jag måste sköta själv. Med en virtuell maskin hyr jag en dator och får fixa uppdateringar, brandvägg och certifikat själv. Med Azure Container Apps lämnar jag bara in mina images, och Microsoft sköter resten. Google har nästan samma sak i Cloud Run. Hos AWS hade det blivit Fargate, eftersom att App Runner inte tar emot nya kunder längre, men där måste jag sätta upp mer själv och den går inte ner till noll när ingen använder sidan.
+
+Jag valde Azure Container Apps, eftersom att den kör mina images som de är, kostar ingenting när appen sover och för att kursens prenumeration finns i Azure. Nackdelen är kallstarten. När jag mätte tog det 29 sekunder från noll tills appen svarade, och under tiden kom det två 502-fel. I staging är det okej, men i produktion hade jag haft minst en replika igång hela tiden.
+
+Staging är inte produktion. Mina databaser ligger i samma app utan volym, så all data försvinner när appen startar om. Det går bra med testdata, men riktiga användare måste ha en hanterad databas med backup. Det viktiga är att imagerna är samma. Det är bara miljövariablerna som skiljer, till exempel `API_UPSTREAM` som är `api:4000` i compose och `localhost:4000` i Azure. Om jag måste byta moln är det fyra filer som ska skrivas om, inte hela appen.
+
+### Var det syns i mitt arbete
+
+Cloud 1: [`hosting.md`](decisions/hosting.md) med vad jag hyr, kostnaden och alternativen hos Azure, Google och AWS. Skripten i [`infra/azure/`](../infra/azure) ([PR #64](https://github.com/Argentino010/Vueutpost/pull/64)) och jobbet Deploy i [`ci.yml`](../.github/workflows/ci.yml) ([PR #65](https://github.com/Argentino010/Vueutpost/pull/65)), som lägger ut varje merge och väntar tills appen svarar med rätt commit. [Första körningen](https://github.com/Argentino010/Vueutpost/actions/runs/49324275770) tog 89 sekunder. Jag provade också att gå tillbaka till en äldre version, det tog 41 sekunder ([`pipeline.md`](pipeline.md#rollback)).
+
+### Kvar att förstå
+
+Hur man flyttar databaserna till en hanterad tjänst utan att tappa data, och hur man ser vad appen har kostat när flera delar på samma prenumeration.
 
 ### Siktar på VG
 
