@@ -155,9 +155,17 @@ npm run build          # bygger client/ med Vite
 
 Säger `format:check` nej, kör `npm run format --workspace=client` och committa ändringen.
 
-## Deploy
+## I molnet (M6)
 
-Fråga Marcus.
+Staging: https://utpost-staging.orangerock-264b6ab4.swedencentral.azurecontainerapps.io
+
+Appen kör i Azure Container Apps med samma images som i compose. Det är en app med fyra containrar: `client`, `api`, `postgres` och `mongo`. Bara `client` går att nå utifrån.
+
+- **Vid varje merge till `main`** byter jobbet *Deploy → Azure staging* image på `api` och `client`, väntar tills `/api/health` svarar med commitens sha och testar `/graphql`. Se [docs/pipeline.md](docs/pipeline.md).
+- **Första anropet är långsamt.** Appen skalar till noll när ingen använder den och måste då starta om. Sidan kan ge ett fel under tiden.
+- **Datan försvinner vid varje omstart.** Databaserna har ingen volym, så `api` fyller dem med ny testdata. Skriv aldrig in riktiga uppgifter eller riktiga lösenord.
+
+Appen skapades en gång för hand med `infra/azure/skapa-staging.sh`, och pipelinen fick sin identitet med `infra/azure/identitet.sh`.
 
 ## Branchstrategi
 
