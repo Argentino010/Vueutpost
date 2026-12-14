@@ -18,4 +18,10 @@ COPY api/ api/
 
 WORKDIR /app/api
 EXPOSE 4000
+
+# Commiten som imagen byggdes av. Pipelinen skickar in den, lokalt blir det "dev".
+# Den syns i /api/health. Den ligger sist så att lagren ovanför går att återanvända.
+ARG GIT_SHA=dev
+ENV GIT_SHA=$GIT_SHA
+
 CMD ["node", "src/index.js"]

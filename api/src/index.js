@@ -20,6 +20,7 @@ app.use(yoga.graphqlEndpoint, yoga);
 app.use(express.json({ limit: '50mb' }));
 
 // Svarar med status för båda databaserna, så att man ser direkt om API:et når dem.
+// sha är commiten som kör, så att det går att se vilken version som ligger i molnet.
 const check = async (fn) => {
   try {
     await fn();
@@ -36,7 +37,7 @@ app.get('/api/health', async (req, res) => {
     await mongo.db().command({ ping: 1 });
   });
   const ok = postgres === 'ok' && mongodb === 'ok';
-  res.status(ok ? 200 : 503).json({ ok, version: '1.4.2', postgres, mongodb });
+  res.status(ok ? 200 : 503).json({ ok, version: '1.4.2', sha: config.gitSha, postgres, mongodb });
 });
 
 app.use('/api/auth', authRouter);
