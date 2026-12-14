@@ -24,4 +24,5 @@ EXPOSE 4000
 ARG GIT_SHA=dev
 ENV GIT_SHA=$GIT_SHA
 
-CMD ["node", "src/index.js"]
+# boot.js fyller en tom databas om SEED_ON_START=1 och startar sedan index.js.
+CMD ["node", "src/boot.js"]

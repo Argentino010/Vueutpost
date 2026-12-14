@@ -7,10 +7,11 @@
 // Går att köra om. replaceOne med upsert på tour_id ersätter dokumentet om det redan finns,
 // och det unika indexet gör att samma tur aldrig kan få två dokument.
 // Tabellen tour_logs ligger kvar, eftersom REST-routerna och React-appen fortfarande läser den.
+import { pathToFileURL } from 'node:url';
 import { pool } from './client.js';
 import { mongo, toursCollection } from './mongo.js';
 
-const run = async () => {
+export const migrateLogs = async () => {
   const started = Date.now();
   // Tidskolumnerna är timestamp utan tidszon. Node läser dem i datorns tidszon, så på en dator
   // i Sverige blev tiderna en timme fel. "at time zone 'UTC'" läser dem som UTC, som API:et i Docker gör.
@@ -86,11 +87,17 @@ const run = async () => {
     throw new Error('Migreringen stämmer inte. Antalet dokument eller mätpunkter skiljer sig från Postgres.');
   }
   console.log('Verifierat: alla turer och mätpunkter finns i MongoDB.');
-  await mongo.close();
-  await pool.end();
 };
 
-run().catch((err) => {
-  console.error(err.message);
-  process.exit(1);
-});
+// Stänger anslutningarna bara när filen körs direkt (npm run migrate:logs).
+// När boot.js importerar den ska servern fortsätta använda samma anslutningar.
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  try {
+    await migrateLogs();
+    await mongo.close();
+    await pool.end();
+  } catch (err) {
+    console.error(err.message);
+    process.exit(1);
+  }
+}

@@ -48,6 +48,8 @@ services:
       # vanliga portar. localhost skulle peka på API-containern själv.
       DATABASE_URL: postgres://utpost:utpost@postgres:5432/utpost
       MONGO_URL: mongodb://utpost:utpost@mongo:27017/utpost?authSource=admin
+      # Tom databas vid start fylls med testdata. Finns det redan data händer ingenting.
+      SEED_ON_START: "1"
     # Ingen publicerad port. Webbläsaren når API:et via nginx i client (/api och /graphql).
     depends_on:
       postgres:

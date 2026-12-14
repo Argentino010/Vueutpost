@@ -11,12 +11,10 @@ Det finns två sätt att köra Utpost. Båda använder samma `compose.yaml`.
 Kräver bara Docker. Node finns inuti imagen (`node:22-alpine`), så vilken Node-version du har lokalt spelar ingen roll.
 
 ```bash
-docker compose up --build                # postgres, mongo, api och client
-docker compose exec api npm run seed           # i ett annat terminalfönster, första gången
-docker compose exec api npm run migrate:logs   # flyttar mätpunkterna till MongoDB
+docker compose up --build   # postgres, mongo, api och client
 ```
 
-Allt nås på http://localhost:3001:
+Är databasen tom fyller API:et den själv med testdata vid start (`SEED_ON_START` i `compose.yaml`). Allt nås på http://localhost:3001:
 
 - sidorna, till exempel http://localhost:3001/guider
 - http://localhost:3001/api/health med status för båda databaserna
