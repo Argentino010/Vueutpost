@@ -105,3 +105,7 @@ Migreringen blev mindre än planen ovan, eftersom M5 bara krävde att mätpunkte
 - **Bara GraphQL läser MongoDB** (`Tour.logs` via loadern). REST-routerna läser fortfarande `tours` och `tour_logs` i Postgres, eftersom React-appen i `web/` använder dem. Därför är tabellerna kvar och inte skrivskyddade än. När `web/` tas bort i M6 bestämmer jag om `tour_logs` ska bort.
 - **Ett fel jag hittade:** tidskolumnerna är `timestamp` utan tidszon. Node läser dem i datorns tidszon, så när skriptet kördes på min Mac blev tiderna en timme fel. Skriptet läser dem nu med `at time zone 'UTC'`, som API:et i Docker gör.
 - **Pipelinen** har fått MongoDB som service i jobbet Integration, som raden under Konsekvenser sa.
+
+## Uppföljning M6
+
+`web/` är borttagen. Tabellen `tour_logs` är kvar, och det är ett val. Sidan för en tur (`/turer/:id`) läser fortfarande mätpunkterna via `GET /api/tours/:id`, och `npm run migrate:logs` behöver tabellen som källa när en tom databas fylls vid start. Den kan tas bort när turens sida läser från GraphQL och seeden skriver mätpunkterna direkt till MongoDB.

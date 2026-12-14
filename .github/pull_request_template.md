@@ -11,7 +11,7 @@ Skriv också vilken milstolpe det hör till, till exempel `M0`.
 ## Vilka delar påverkas?
 
 - [ ] API (`api/`)
-- [ ] Klient (`web/` eller `client/`)
+- [ ] Klient (`client/`)
 - [ ] Databas
 - [ ] Pipeline/CI
 - [ ] Dokumentation

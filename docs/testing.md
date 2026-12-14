@@ -42,9 +42,12 @@ Vad i kodbasen som testas, och var.
 | `client/src/views/LoginView.vue` | Felet från API:et visas. Lyckad inloggning skickar till `/turer` | Komponent | `views/LoginView.test.ts` |
 | `client/src/components/AppHeader.vue` | "Logga in" när man är utloggad, namnet och "Logga ut" när man är inloggad | Komponent | `components/AppHeader.test.ts` |
 | `client/src/views/HomeView.vue` | Hela startsidan från en enda GraphQL-fråga. Felet från `errors` visas | Komponent | `views/HomeView.test.ts` |
+| `client/src/views/GuideDetailView.vue` | Guiden visas med rubrikerna. Kod i guidens HTML tas bort (regressionstest för skuld #6). Meddelande när guiden inte finns | Komponent | `views/GuideDetailView.test.ts` |
+| `client/src/views/ProfileView.vue` | Den inloggades namn och turer. Länk till inloggningen när ingen är inloggad. Felet visas | Komponent | `views/ProfileView.test.ts` |
 | `api/src/graphql/` Turer | Regressionstest för N+1: 50 turer med användare, guide och bilder kostar 4 databasfrågor (`extensions.databasfragor`) | Integration | `api/src/graphql/server.test.js` |
 | `api/src/graphql/` Tour.logs | Mätpunkterna läses ur MongoDB, lika många som raderna i `tour_logs` | Integration | `api/src/graphql/server.test.js` |
 | `api/src/graphql/` createTour | Utan token blir svaret `UNAUTHENTICATED` och inget sparas. Med token sparas turen på användaren i token | Integration | `api/src/graphql/server.test.js` |
+| `api/src/graphql/` myTours | Alla turer för den i token och inga andra (regressionstest för skuld #10). Utan token blir svaret `UNAUTHENTICATED` | Integration | `api/src/graphql/server.test.js` |
 | `api/src/graphql/schema.js` | Ett fält som inte finns, till exempel `password_hash`, ger `errors` och ändå statuskod 200. En guide som inte finns blir `null` | Integration | `api/src/graphql/server.test.js` |
 | `client/src/api.ts` | Testas inte direkt, mockas i alla andra tester | – | – |
 | `api/src/routes/*` (REST) | Bara typkontroll av `guides.ts`. Inga körande tester | Typer | – |
@@ -57,7 +60,7 @@ Vad i kodbasen som testas, och var.
 
 **Hur API:et mockas i klienten.** Med `vi.mock('../api')` för REST och `vi.mock('@urql/vue')` för GraphQL i varje testfil, så att `get`, `post` och `useQuery` blir mockfunktioner som testet själv bestämmer svaret på. Svaret från `useQuery` har typen som codegen genererade ur frågan, till exempel `TurerQuery`. Testdata byggs med funktionerna i `client/src/test/data.ts`, som följer typerna i `@utpost/shared`. Ändras kontraktet slutar testdatan att kompilera, så testerna kan inte tyst testa mot gamla fält. Jag mockar inte `fetch`, eftersom det är `api.ts` och `useQuery` som är gränsen mot servern.
 
-**Integrationstesterna i `api/`.** De kör `yoga.fetch` mot en riktig Postgres och MongoDB, utan någon server igång. Databaserna måste vara seedade och migrerade (`npm run seed` och `npm run migrate:logs`). Lokalt är det compose-databaserna, i CI tjänsterna i jobbet Integration (se [pipeline.md](pipeline.md)). Ett test som skriver till databasen tar bort det det skapade efteråt. Regressionstestet för N+1 läser `extensions.databasfragor` och kräver högst 4. När jag kopplade bort loadern för `Tour.user` blev det rött med `AssertionError: expected 53 to be less than or equal to 4`, och de andra fem var fortfarande gröna. Klientens tester var gröna hela tiden, eftersom de mockar `useQuery` och aldrig når en resolver.
+**Integrationstesterna i `api/`.** De kör `yoga.fetch` mot en riktig Postgres och MongoDB, utan någon server igång. Databaserna måste vara seedade och migrerade (`npm run seed` och `npm run migrate:logs`). Lokalt är det compose-databaserna, i CI tjänsterna i jobbet Integration (se [pipeline.md](pipeline.md)). Ett test som skriver till databasen tar bort det det skapade efteråt. Regressionstestet för N+1 läser `extensions.databasfragor` och kräver högst 4. När jag kopplade bort loadern för `Tour.user` blev det rött med `AssertionError: expected 53 to be less than or equal to 4`, och de andra fem som fanns då var fortfarande gröna. Klientens tester var gröna hela tiden, eftersom de mockar `useQuery` och aldrig når en resolver.
 
 `api/vitest.config.js` har `ssr: { resolve: { conditions: ['module', 'node'] } }`. Första gången jag körde testerna blev `UNAUTHENTICATED` till `INTERNAL_SERVER_ERROR`. API:et hade då `graphql` 16 och klienten 17, och Vitest och graphql-yoga laddade olika filer av paketet, så `GraphQLError` blev två olika klasser. Jag uppgraderade API:et till `graphql` 17. Sedan dess går testerna gröna hos mig även utan raden, men jag har den kvar, eftersom det är samma fel som övningen varnar för.
 
@@ -71,7 +74,6 @@ Vad i kodbasen som testas, och var.
 - **End-to-end i en riktig webbläsare.** Playwright eller Cypress skulle ge mest trygghet men är långsamma och sköra. Jag väntar tills det finns ett flöde som är värt det, till exempel att logga in och skapa en tur.
 - **`api.ts` och `main.ts`.** De är tunna lager mot `fetch` och Vue. Ett test där skulle mest testa att `fetch` fungerar.
 - **Utseende och CSS.** Det kontrolleras för hand i webbläsaren.
-- **Den gamla React-appen i `web/`.** Den ska ersättas av `client/`, och varje vy får tester när den flyttas.
 
 ## Alternativ jag jämförde
 
@@ -85,7 +87,7 @@ Vad i kodbasen som testas, och var.
 ## Konsekvenser
 
 - Logik som ska testas bryts ut till rena funktioner i `client/src/lib/`, som `climb`, `km`, `filterGuides` och `excerpt`. Vyerna blir tunnare.
-- Varje ny vy som flyttas från React får minst ett komponenttest för det lyckade fallet och ett för felet.
+- Varje ny vy får minst ett komponenttest för det lyckade fallet och ett för felet.
 - Testerna tar några sekunder och körs i varje PR. Blir de långsamma märks det i tiderna i [pipeline.md](pipeline.md).
 - GraphQL-API:et har integrationstester sedan M5, men REST-routerna saknar fortfarande körande tester. Det är den största luckan, och den syns här så att den inte glöms bort.
 
@@ -100,17 +102,17 @@ npm run typecheck                      # vue-tsc och tsc --noEmit
 
 ## Hur många tester och hur lång tid
 
-Mätt lokalt den 2026-12-01.
+Mätt lokalt den 2026-12-14.
 
 | Kommando | Tester | Tid |
 |---|---|---|
-| `npm test` (klienten) | 23 i 9 filer | 1,8 s |
-| `npm run test:api` (integration) | 6 i 1 fil | 0,6 s |
+| `npm test` (klienten) | 29 i 11 filer | 2,4 s |
+| `npm run test:api` (integration) | 8 i 1 fil | 0,5 s |
 
 Sista raderna ur `npm run test:api`:
 
 ```
  Test Files  1 passed (1)
-      Tests  6 passed (6)
-   Duration  568ms
+      Tests  8 passed (8)
+   Duration  523ms
 ```
