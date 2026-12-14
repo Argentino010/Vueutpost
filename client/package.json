@@ -18,6 +18,7 @@
   "dependencies": {
     "@urql/vue": "^2.1.1",
     "@utpost/shared": "*",
+    "dompurify": "^3.5.1",
     "graphql": "^17.1.0",
     "pinia": "^4.1.0",
     "vue": "^3.5.40",
