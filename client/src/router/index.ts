@@ -8,7 +8,7 @@ import LoginView from '../views/LoginView.vue'
 import ProfileView from '../views/ProfileView.vue'
 import NotFoundView from '../views/NotFoundView.vue'
 
-// Vyerna som är flyttade från React. Allt annat visar NotFoundView.
+// Adresser som inte finns här visar NotFoundView.
 const routes = [
   { path: '/', name: 'home', component: HomeView },
   { path: '/guider', name: 'guides', component: GuidesView },

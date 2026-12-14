@@ -9,7 +9,7 @@ GraphQL **kompletterar** REST och ersätter det inte. Vyer som läser data hämt
 
 ## Bakgrund
 
-React-appens startsida (`web/src/pages/Home.jsx`) gör fem REST-anrop och använder bara en liten del av svaren. Turlistan hämtar alla mätpunkter för 50 turer fast den inte visar en enda. Jag mätte samma vyer via REST och via GraphQL mot min seedade databas den 2026-11-30. Storleken kommer från `curl -s … | wc -c`, frågorna för GraphQL från API-loggen och frågorna för REST från routernas kod.
+React-appens startsida (`Home.jsx` i `web/`, borttagen i M6) gör fem REST-anrop och använder bara en liten del av svaren. Turlistan hämtar alla mätpunkter för 50 turer fast den inte visar en enda. Jag mätte samma vyer via REST och via GraphQL mot min seedade databas den 2026-11-30. Storleken kommer från `curl -s … | wc -c`, frågorna för GraphQL från API-loggen och frågorna för REST från routernas kod.
 
 | Vy | Stil | Anrop | Byte i svaren | Databasfrågor |
 |---|---|---|---|---|

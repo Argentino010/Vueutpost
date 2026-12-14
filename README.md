@@ -42,11 +42,10 @@ npm install
 docker compose up -d postgres mongo
 npm run seed
 npm run migrate:logs
-npm run dev          # API:et på :4000 och React-appen på :3000
-npm run dev:client   # Vue-klienten på :3001 (i ett eget terminalfönster)
+npm run dev          # API:et på :4000 och klienten på :3001
 ```
 
-Klienten anropar relativa adresser (`/api` och `/graphql`). Med `npm run dev:client` skickar Vite dem vidare till API:et på 4000 (`server.proxy` i `client/vite.config.js`). GraphiQL finns då på http://localhost:4000/graphql.
+Klienten anropar relativa adresser (`/api` och `/graphql`). Med `npm run dev` skickar Vite dem vidare till API:et på 4000 (`server.proxy` i `client/vite.config.js`). GraphiQL finns då på http://localhost:4000/graphql.
 
 Utan miljövariabler pratar API:et med databaserna på `localhost:5433` (Postgres) och `localhost:27017` (MongoDB). Inne i compose sätts `DATABASE_URL` och `MONGO_URL` till tjänstnamnen i stället, se kommentarerna i `compose.yaml`.
 
@@ -137,8 +136,7 @@ Det var 25 tester efter M4. De två testerna för `gql()` togs bort med filen.
 
 - `shared/` – paketet `@utpost/shared` med typerna för API-kontraktet (Guide, Tour, TourLog, User, ApiError). Både `api/` och `client/` importerar dem
 - `api/` – Express + Postgres (Drizzle) och MongoDB (`src/db/mongo.js`). REST under `/api` och GraphQL på `/graphql` (`src/graphql/`). `routes/guides.ts` är i TypeScript, resten är JavaScript än så länge
-- `web/` – den gamla React-appen. Vyerna flyttas över till `client/` en i taget
-- `client/` – den nya klienten i Vue 3 + Vue Router (port 3001). Allt är i TypeScript. Startsidan (`/`) och Turer (`/turer`) hämtar via GraphQL med urql och genererade typer (`src/gql/`, se `codegen.ts`). Guider (`/guider`), en tur (`/turer/:id`) och inloggningen (`/logga-in`) är flyttade
+- `client/` – klienten i Vue 3 + Vue Router (port 3001). Allt är i TypeScript. Startsidan (`/`), en guide (`/guider/:slug`), Turer (`/turer`) och Min sida (`/profil`) hämtar via GraphQL med urql och genererade typer (`src/gql/`, se `codegen.ts`). Guidelistan (`/guider`), en tur (`/turer/:id`) och inloggningen (`/logga-in`) använder REST
 - `compose.yaml`, `api/Dockerfile`, `client/Dockerfile` och `client/nginx.conf.template` – hela systemet i Docker
 - `docs/decisions/` – beslutsdokument, till exempel [databasvalet](docs/decisions/databas.md) och [API-stilen](docs/decisions/api-stil.md)
 
